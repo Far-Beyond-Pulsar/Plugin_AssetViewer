@@ -98,16 +98,45 @@ fn mesh_asset_cook(
             context.source_path.display()
         )
     })?;
+    let mesh_impostor = mesh.settings.impostor;
     let dependencies = mesh
         .material_slots
         .into_iter()
         .map(|slot| slot.material_asset.trim().to_owned())
         .filter(|path| !path.is_empty())
         .collect();
+    let mut files = cooked.files;
+    files.extend(impostor_atlases(context, mesh_impostor)?);
     Ok(plugin_editor_api::file_types::CookOutput::new(
-        cooked.files,
+        files,
         dependencies,
     ))
+}
+
+/// The impostor atlases baked for the mesh being cooked, which ship beside it:
+/// a shipped game never bakes one.
+fn impostor_atlases(
+    context: &plugin_editor_api::CookContext<'_>,
+    wanted: bool,
+) -> Result<Vec<plugin_editor_api::file_types::CookedFile>, String> {
+    let atlases = meshes_component::impostor_store::atlas_files(context.source_path);
+    if wanted && atlases.is_empty() {
+        tracing::warn!(
+            "{}: impostors are on but no atlas is baked; the shipped game draws its triangles",
+            context.source_path.display()
+        );
+    }
+    atlases
+        .into_iter()
+        .map(|atlas| {
+            let name = atlas.file_name().unwrap_or_default();
+            Ok(plugin_editor_api::file_types::CookedFile {
+                path: context.content_path.with_file_name(name),
+                bytes: engine_fs::virtual_fs::read_file(&atlas)
+                    .map_err(|error| format!("{}: {error}", atlas.display()))?,
+            })
+        })
+        .collect()
 }
 
 impl EditorPluginEditor for AssetViewerPlugin {
