@@ -386,19 +386,24 @@ impl AssetViewerPanel {
     }
 }
 
-fn picker_button(id: String, label: String, picker: Entity<AssetPicker>) -> impl IntoElement {
+fn picker_button(
+    id: String,
+    label: String,
+    picker: Entity<AssetPicker>,
+    reveal_selection: bool,
+) -> impl IntoElement {
     use ui::button::{Button, ButtonVariants as _};
     use ui::{popover::Popover, Sizable};
-    Popover::<AssetPicker>::new(format!("{id}-popover"))
-        .anchor(Corner::BottomRight)
-        .trigger(
-            Button::new(format!("{id}-btn"))
-                .label(label)
-                .small()
-                .ghost()
-                .dropdown_caret(true),
-        )
-        .content(move |_window, _cx| picker.clone())
+    let trigger = Button::new(format!("{id}-btn")).small().ghost();
+    if reveal_selection {
+        AssetPicker::control(picker, id, Corner::BottomRight, trigger, label).into_any_element()
+    } else {
+        Popover::<AssetPicker>::new(id)
+            .anchor(Corner::BottomRight)
+            .trigger(trigger.label(label).dropdown_caret(true))
+            .content(move |_, _| picker.clone())
+            .into_any_element()
+    }
 }
 
 fn file_label(path: &str, empty: &str) -> String {
@@ -558,6 +563,7 @@ pub fn materials_section(cx: &App, panel: &Entity<AssetViewerPanel>) -> Option<A
                     "mesh-default-material-all".to_owned(),
                     t!("AssetViewer.ApplyToAllSlots").to_string(),
                     materials.apply_all.clone(),
+                    false,
                 )),
         );
     for (index, row) in materials.rows.iter().enumerate() {
@@ -572,6 +578,7 @@ pub fn materials_section(cx: &App, panel: &Entity<AssetViewerPanel>) -> Option<A
                     format!("mesh-default-material-{index}"),
                     file_label(&row.material, &none),
                     row.picker.clone(),
+                    true,
                 )),
         );
     }
