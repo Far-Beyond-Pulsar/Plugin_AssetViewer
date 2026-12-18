@@ -3,6 +3,7 @@ mod graph_material_tests;
 pub mod materials;
 pub mod panel;
 pub mod panel_render;
+mod sharing;
 #[cfg(test)]
 mod view_mode_tests;
 pub mod workspace;

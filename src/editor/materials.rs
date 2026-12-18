@@ -175,7 +175,7 @@ impl AssetViewerPanel {
     /// Recompute each slot's preview colour from its current material: the
     /// scalar surface of a `.mat`, else the imported surface. (Shader-graph
     /// materials are not evaluated here and show the imported surface.)
-    fn refresh_slot_colors(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn refresh_slot_colors(&mut self, cx: &mut Context<Self>) {
         let Some(materials) = self.mesh_materials.as_ref() else {
             return;
         };

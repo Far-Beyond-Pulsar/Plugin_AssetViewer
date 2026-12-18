@@ -174,6 +174,8 @@ pub struct AssetViewerPanel {
 
     /// Default-material pickers; set only for native `.mesh` files.
     pub mesh_materials: Option<super::materials::MeshMaterials>,
+    /// Live sharing of a mesh's defaults with others in the session.
+    pub(super) share: Option<ui::collab::ModelShare>,
     /// `(first_index, index_count, material_slot)` per drawn section of a `.mesh`.
     pub mesh_sections: Vec<(u32, u32, usize)>,
     /// Imported surface of each `.mesh` slot (what an empty assignment draws).
@@ -317,7 +319,13 @@ impl AssetViewerPanel {
         let path = self.save_path.as_ref().ok_or("No save path")?;
         let img =
             image::RgbaImage::from_raw(w, h, pixels.clone()).ok_or("Failed to create image")?;
-        img.save(path).map_err(|e| format!("Save failed: {e}"))
+        // Through the engine filesystem, so a shared session can refuse the
+        // write or send it to the others.
+        let failed = |e: &dyn std::fmt::Display| format!("Save failed: {e}");
+        let format = image::ImageFormat::from_path(path).map_err(|e| failed(&e))?;
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        img.write_to(&mut bytes, format).map_err(|e| failed(&e))?;
+        engine_fs::virtual_fs::write_file(path, bytes.get_ref()).map_err(|e| failed(&e))
     }
 
     pub fn zoom_to_fit(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
@@ -632,6 +640,7 @@ impl AssetViewerPanel {
             last_pan_pos: None,
             history: Default::default(),
             mesh_materials: None,
+            share: None,
             mesh_sections: Vec::new(),
             slot_surfaces: Vec::new(),
             slot_colors: Vec::new(),
@@ -645,7 +654,9 @@ impl AssetViewerPanel {
             globals_bind_group: None,
             frame_counter: 0,
         };
+        panel.share = Some(ui::collab::share_model(super::sharing::SHARED_FIELDS, window, cx));
         panel.init_mesh_materials(window, cx);
+        panel.follow_remote_mesh(window, cx);
         if image_loading {
             let path = panel
                 .current_path
