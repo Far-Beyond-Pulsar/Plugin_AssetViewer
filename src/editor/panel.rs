@@ -149,6 +149,10 @@ pub struct AssetViewerPanel {
     pub quad_texture: Option<wgpu::Texture>,
     pub quad_sampler: Option<wgpu::Sampler>,
     pub quad_vertex_buffer: Option<wgpu::Buffer>,
+    /// The quad shader's channel selection.
+    pub view_buffer: Option<wgpu::Buffer>,
+    /// Channel viewing, splitting and packing.
+    pub(super) tools: super::texture_tools::TextureTools,
 
     pub checker_pipeline: Option<wgpu::RenderPipeline>,
     pub checker_bind_group_layout: Option<wgpu::BindGroupLayout>,
@@ -334,7 +338,7 @@ impl AssetViewerPanel {
     }
 
     pub fn zoom_to_fit(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        let Some((img_w, img_h, _)) = self.image_data else {
+        let Some((img_w, img_h, _)) = self.shown_image() else {
             return;
         };
         let Some(surface) = &self.surface_handle else {
@@ -627,6 +631,8 @@ impl AssetViewerPanel {
             quad_texture: None,
             quad_sampler: None,
             quad_vertex_buffer: None,
+            view_buffer: None,
+            tools: Default::default(),
             checker_pipeline: None,
             checker_bind_group_layout: None,
             checker_bind_group: None,
@@ -666,44 +672,7 @@ impl AssetViewerPanel {
         panel.init_mesh_materials(window, cx);
         panel.follow_remote_mesh(window, cx);
         if image_loading {
-            let path = panel
-                .current_path
-                .clone()
-                .expect("asset viewer has a current path");
-            let entity = cx.entity().downgrade();
-            cx.spawn(async move |_, cx| {
-                let result = cx
-                    .background_executor()
-                    .spawn(async move {
-                        image::open(&path)
-                            .map(|image| {
-                                let rgba = image.to_rgba8();
-                                let (width, height) = rgba.dimensions();
-                                (width, height, rgba.into_raw())
-                            })
-                            .map_err(|error| error.to_string())
-                    })
-                    .await;
-                let _ = entity.update(cx, |panel, cx| {
-                    panel.asset_loading = false;
-                    match result {
-                        Ok(image) => {
-                            panel.image_data = Some(image);
-                            if let (Some(device), Some(queue)) =
-                                (panel.device.clone(), panel.queue.clone())
-                            {
-                                panel.upload_image_texture(&device, &queue);
-                            }
-                        }
-                        Err(error) => {
-                            log::error!("Failed to load PNG: {error}");
-                            panel.asset_error = Some(error);
-                        }
-                    }
-                    cx.notify();
-                });
-            })
-            .detach();
+            panel.load_image(cx);
         }
         panel
     }

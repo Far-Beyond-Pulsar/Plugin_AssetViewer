@@ -164,10 +164,21 @@ fn vs_main(@location(0) position: vec2<f32>, @location(1) uv: vec2<f32>) -> Vert
 static QUAD_FRAGMENT_SRC: &str = r#"
 @group(0) @binding(0) var texture: texture_2d<f32>;
 @group(0) @binding(1) var tex_sampler: sampler;
+// `channels::ViewTransform`: which channels show, and where.
+struct ChannelView {
+    r: vec4<f32>,
+    g: vec4<f32>,
+    b: vec4<f32>,
+    a: vec4<f32>,
+    bias: vec4<f32>,
+};
+@group(0) @binding(2) var<uniform> channel_view: ChannelView;
 
 @fragment
 fn fs_main(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
-    return textureSample(texture, tex_sampler, uv);
+    let t = textureSample(texture, tex_sampler, uv);
+    return vec4(dot(channel_view.r, t), dot(channel_view.g, t), dot(channel_view.b, t), dot(channel_view.a, t))
+        + channel_view.bias;
 }
 "#;
 
@@ -1061,6 +1072,7 @@ impl AssetViewerPanel {
         self.quad_bind_group_layout = None;
         self.quad_bind_group = None;
         self.quad_texture = None;
+        self.view_buffer = None;
         self.quad_sampler = None;
         self.quad_vertex_buffer = None;
         self.checker_pipeline = None;
@@ -1123,7 +1135,7 @@ impl AssetViewerPanel {
         self.surface_handle = Some(surface);
 
         if !self.is_3d {
-            if let Some((img_w, img_h, _)) = self.image_data {
+            if let Some((img_w, img_h, _)) = self.shown_image() {
                 let fit = (width as f32 / img_w as f32).min(height as f32 / img_h as f32);
                 self.zoom = 1.0;
                 self.pan_x = ((width as f32 - img_w as f32 * fit) * 0.5).max(0.0);
@@ -1412,6 +1424,12 @@ impl AssetViewerPanel {
             ..Default::default()
         });
         self.quad_sampler = Some(sampler);
+        self.view_buffer = Some(device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("quad channel view"),
+            size: std::mem::size_of::<super::channels::ViewTransform>() as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        }));
 
         let dummy: [[f32; 4]; 6] = [[0.0; 4]; 6];
         let vb = device.create_buffer(&wgpu::BufferDescriptor {
@@ -1449,6 +1467,16 @@ impl AssetViewerPanel {
                     binding: 1,
                     visibility: wgpu::ShaderStages::FRAGMENT,
                     ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
                     count: None,
                 },
             ],
@@ -1775,76 +1803,18 @@ impl AssetViewerPanel {
     }
 
     pub fn reupload_texture(&mut self) {
-        let Some(device) = &self.device else { return };
-        let Some(queue) = &self.queue else { return };
-        let Some((width, height, ref pixels)) = self.image_data.clone() else {
+        let (Some(device), Some(queue)) = (self.device.clone(), self.queue.clone()) else {
             return;
         };
-        let Some(bgl) = self.quad_bind_group_layout.as_ref() else {
+        if self.quad_bind_group_layout.is_none() || self.quad_sampler.is_none() {
             return;
-        };
-        let Some(_sampler) = self.quad_sampler.as_ref() else {
-            return;
-        };
-
-        let texture = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("image texture"),
-            size: wgpu::Extent3d {
-                width,
-                height,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Rgba8Unorm,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-            view_formats: &[],
-        });
-        queue.write_texture(
-            wgpu::TexelCopyTextureInfo {
-                texture: &texture,
-                mip_level: 0,
-                origin: wgpu::Origin3d::ZERO,
-                aspect: wgpu::TextureAspect::All,
-            },
-            pixels,
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(width * 4),
-                rows_per_image: Some(height),
-            },
-            wgpu::Extent3d {
-                width,
-                height,
-                depth_or_array_layers: 1,
-            },
-        );
-        self.quad_texture = Some(texture);
-        if let (Some(tex), Some(sampler)) = (self.quad_texture.as_ref(), self.quad_sampler.as_ref())
-        {
-            let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
-            let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("quad bind group"),
-                layout: bgl,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: wgpu::BindingResource::TextureView(&view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: wgpu::BindingResource::Sampler(sampler),
-                    },
-                ],
-            });
-            self.quad_bind_group = Some(bind_group);
         }
+        self.upload_image_texture(&device, &queue);
         self.needs_rebuild = false;
     }
 
     pub(crate) fn upload_image_texture(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
-        let Some((width, height, ref pixels)) = self.image_data else {
+        let Some((width, height, pixels)) = self.shown_image() else {
             return;
         };
         let texture = device.create_texture(&wgpu::TextureDescriptor {
@@ -1882,10 +1852,11 @@ impl AssetViewerPanel {
         );
         self.quad_texture = Some(texture);
 
-        if let (Some(bgl), Some(tex), Some(sampler)) = (
+        if let (Some(bgl), Some(tex), Some(sampler), Some(channels)) = (
             self.quad_bind_group_layout.as_ref(),
             self.quad_texture.as_ref(),
             self.quad_sampler.as_ref(),
+            self.view_buffer.as_ref(),
         ) {
             let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
             let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -1899,6 +1870,10 @@ impl AssetViewerPanel {
                     wgpu::BindGroupEntry {
                         binding: 1,
                         resource: wgpu::BindingResource::Sampler(sampler),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: channels.as_entire_binding(),
                     },
                 ],
             });
@@ -2298,9 +2273,17 @@ impl AssetViewerPanel {
         let Some(vb) = &self.quad_vertex_buffer else {
             return;
         };
-        let Some((img_w, img_h, _)) = self.image_data else {
+        let Some((img_w, img_h, _)) = self.shown_image() else {
             return;
         };
+        let Some(channels) = &self.view_buffer else {
+            return;
+        };
+        queue.write_buffer(
+            channels,
+            0,
+            bytemuck::bytes_of(&self.tools.view.transform()),
+        );
 
         let (vp_w, vp_h) = surface.size();
         if vp_w == 0 || vp_h == 0 || img_w == 0 || img_h == 0 {

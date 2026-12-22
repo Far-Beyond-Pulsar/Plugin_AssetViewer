@@ -14,6 +14,9 @@ pub struct AssetPropertiesPanel {
 
 impl AssetPropertiesPanel {
     pub fn new(editor: WeakEntity<AssetViewerPanel>, cx: &mut Context<Self>) -> Self {
+        if let Some(editor) = editor.upgrade() {
+            cx.observe(&editor, |_, _, cx| cx.notify()).detach();
+        }
         Self {
             editor,
             focus_handle: cx.focus_handle(),
@@ -63,6 +66,10 @@ impl Render for AssetPropertiesPanel {
         };
 
         let ew = editor_entity.clone();
+        let (tools, packing) = editor_entity.update(cx, |editor, cx| {
+            let tools = (!editor.is_3d).then(|| editor.render_texture_tools(cx));
+            (tools, editor.tools.pack.is_some())
+        });
         let ed = editor_entity.read(cx);
         let file_name = ed
             .current_path
@@ -83,6 +90,17 @@ impl Render for AssetPropertiesPanel {
         if is_3d {
             return render_3d_table(cx, &file_name, &ew);
         }
+        // While packing, the viewport shows the new texture: the controls that
+        // edit the open one would change something out of sight.
+        if packing {
+            return div()
+                .size_full()
+                .overflow_y_scroll()
+                .bg(cx.theme().sidebar)
+                .p_3()
+                .children(tools)
+                .into_any_element();
+        }
 
         div()
             .size_full()
@@ -102,6 +120,7 @@ impl Render for AssetPropertiesPanel {
                         t!("AssetViewer.Info").as_ref(),
                         div().text_sm().child(dims),
                     ))
+                    .children(tools)
                     .child(section(
                         cx,
                         t!("AssetViewer.History").as_ref(),
