@@ -321,7 +321,7 @@ impl AssetViewerPanel {
         }));
     }
 
-    pub fn save_image(&self) -> Result<(), String> {
+    pub fn save_image(&mut self) -> Result<(), String> {
         let Some((w, h, ref pixels)) = self.image_data else {
             return Err("No image loaded".into());
         };
@@ -334,7 +334,9 @@ impl AssetViewerPanel {
         let format = image::ImageFormat::from_path(path).map_err(|e| failed(&e))?;
         let mut bytes = std::io::Cursor::new(Vec::new());
         img.write_to(&mut bytes, format).map_err(|e| failed(&e))?;
-        engine_fs::virtual_fs::write_file(path, bytes.get_ref()).map_err(|e| failed(&e))
+        engine_fs::virtual_fs::write_file(path, bytes.get_ref()).map_err(|e| failed(&e))?;
+        self.modified = false;
+        Ok(())
     }
 
     pub fn zoom_to_fit(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
@@ -668,7 +670,11 @@ impl AssetViewerPanel {
             globals_bind_group: None,
             frame_counter: 0,
         };
-        panel.share = Some(ui::collab::share_model(super::sharing::SHARED_FIELDS, window, cx));
+        panel.share = Some(ui::collab::share_model(
+            super::sharing::SHARED_FIELDS,
+            window,
+            cx,
+        ));
         panel.init_mesh_materials(window, cx);
         panel.follow_remote_mesh(window, cx);
         if image_loading {

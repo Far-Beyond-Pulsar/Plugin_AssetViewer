@@ -2401,6 +2401,10 @@ impl Panel for AssetViewerPanel {
         self.current_path.clone()
     }
 
+    fn tab_unsaved(&self, _cx: &App) -> bool {
+        self.modified
+    }
+
     fn title(&self, _window: &Window, _cx: &App) -> AnyElement {
         let name = self
             .tab_title
