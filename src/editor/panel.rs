@@ -158,6 +158,8 @@ pub struct AssetViewerPanel {
     pub orbiting: bool,
     pub last_drag_pos: Option<Point<Pixels>>,
     pub orbit_target: [f32; 3],
+    /// Radius of the shown model's bounding sphere, centred on the origin.
+    pub bounds_radius: f32,
     pub move_speed: f32,
     pub keys: [bool; 6],
     pub needs_rebuild: bool,
@@ -630,6 +632,7 @@ impl AssetViewerPanel {
             orbiting: false,
             last_drag_pos: None,
             orbit_target: [0.0, 0.0, 0.0],
+            bounds_radius: 3f32.sqrt() * 0.5,
             move_speed: 0.5,
             keys: [false; 6],
             needs_rebuild: true,

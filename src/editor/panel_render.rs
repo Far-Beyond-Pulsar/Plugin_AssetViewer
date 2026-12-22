@@ -4,6 +4,7 @@ use rust_i18n::t;
 use ui::dock::{Panel, PanelEvent};
 use ui::{h_flex, v_flex, ActiveTheme};
 
+use super::camera;
 use super::panel::{AssetViewerPanel, MeshProps, MeshRenderMode, SceneStats};
 
 /// Bytes of one draw's uniforms: view-projection, render mode, base colour.
@@ -651,7 +652,7 @@ fn create_mesh_pipeline_with_density_stream(
         depth_stencil: Some(wgpu::DepthStencilState {
             format: wgpu::TextureFormat::Depth32Float,
             depth_write_enabled: Some(true),
-            depth_compare: Some(wgpu::CompareFunction::Less),
+            depth_compare: Some(helio_core::depth::NEARER),
             stencil: wgpu::StencilState::default(),
             bias: wgpu::DepthBiasState::default(),
         }),
@@ -659,6 +660,13 @@ fn create_mesh_pipeline_with_density_stream(
         multiview_mask: None,
         cache: None,
     })
+}
+
+/// Radius of the sphere around a model's box once scaled by `scale` and
+/// centred on the origin.
+fn bounds_radius(min: [f32; 3], max: [f32; 3], scale: f32) -> f32 {
+    let half = [0, 1, 2].map(|a| (max[a] - min[a]).max(0.0) * 0.5 * scale);
+    half.iter().map(|h| h * h).sum::<f32>().sqrt()
 }
 
 impl AssetViewerPanel {
@@ -1275,6 +1283,7 @@ impl AssetViewerPanel {
             .into_iter()
             .fold(1e-6f32, f32::max);
         let scale = 1.0 / max_extent;
+        self.bounds_radius = bounds_radius(bbox_min, bbox_max, scale);
         self.orbit_target = [0.0; 3];
         self.distance = 2.0;
 
@@ -1489,6 +1498,7 @@ impl AssetViewerPanel {
         let max_extent = extent[0].max(extent[1]).max(extent[2]).max(1e-6);
 
         let scale = 1.0 / max_extent;
+        self.bounds_radius = bounds_radius(bbox_min, bbox_max, scale);
         self.orbit_target = [0.0, 0.0, 0.0];
         self.distance = 2.0;
         let mut verts: Vec<f32> = Vec::with_capacity(all_verts.len() * VERTEX_FLOATS);
@@ -1884,13 +1894,7 @@ impl AssetViewerPanel {
     }
 
     fn view_matrix(&self) -> [[f32; 4]; 4] {
-        let (yaw_s, yaw_c) = (self.yaw.sin(), self.yaw.cos());
-        let (pitch_s, pitch_c) = (self.pitch.sin(), self.pitch.cos());
-        let eye = [
-            self.orbit_target[0] + self.distance * pitch_c * yaw_s,
-            self.orbit_target[1] + self.distance * pitch_s,
-            self.orbit_target[2] + self.distance * pitch_c * yaw_c,
-        ];
+        let eye = self.eye();
         let target = self.orbit_target;
         let forward = [target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]];
         let fwd_len =
@@ -1930,18 +1934,29 @@ impl AssetViewerPanel {
         ]
     }
 
-    fn projection_matrix(&self, aspect: f32) -> [[f32; 4]; 4] {
-        let fov_y: f32 = 45.0_f32.to_radians();
-        let f = 1.0 / (fov_y * 0.5).tan();
-        let near = 0.1;
-        let far = 100.0;
-        let range_inv = 1.0 / (far - near);
+    fn eye(&self) -> [f32; 3] {
+        let (yaw_s, yaw_c) = (self.yaw.sin(), self.yaw.cos());
+        let (pitch_s, pitch_c) = (self.pitch.sin(), self.pitch.cos());
         [
-            [f / aspect, 0.0, 0.0, 0.0],
-            [0.0, f, 0.0, 0.0],
-            [0.0, 0.0, (far + near) * range_inv, 1.0],
-            [0.0, 0.0, -(far * near * 2.0) * range_inv, 0.0],
+            self.orbit_target[0] + self.distance * pitch_c * yaw_s,
+            self.orbit_target[1] + self.distance * pitch_s,
+            self.orbit_target[2] + self.distance * pitch_c * yaw_c,
         ]
+    }
+
+    /// The projection for this frame. The near plane follows the camera and
+    /// the model's bounds (the model is centred on the origin); the hedgehog
+    /// line modes draw beyond them by the line length.
+    fn projection_matrix(&self, aspect: f32) -> [[f32; 4]; 4] {
+        let lines = matches!(
+            self.render_mode,
+            MeshRenderMode::NormalLines
+                | MeshRenderMode::TangentLines
+                | MeshRenderMode::BitangentLines
+        );
+        let reach = if lines { self.normal_line_length } else { 0.0 };
+        let near = camera::near_plane(self.eye(), [0.0; 3], self.bounds_radius + reach);
+        camera::projection(aspect, near)
     }
 
     fn render_mesh(&mut self) {
@@ -2035,12 +2050,7 @@ impl AssetViewerPanel {
             }
         }
         if uv_layout_mode {
-            view_proj = [
-                [1.0, 0.0, 0.0, 0.0],
-                [0.0, 1.0, 0.0, 0.0],
-                [0.0, 0.0, 1.0, 0.0],
-                [0.0, 0.0, 0.0, 1.0],
-            ];
+            view_proj = camera::UV_LAYOUT_MATRIX;
         }
 
         // One draw per material section (solid modes), each with its own
@@ -2162,7 +2172,7 @@ impl AssetViewerPanel {
                     wgpu::RenderPassDepthStencilAttachment {
                         view: dv,
                         depth_ops: Some(wgpu::Operations {
-                            load: wgpu::LoadOp::Clear(1.0),
+                            load: wgpu::LoadOp::Clear(helio_core::depth::CLEAR),
                             store: wgpu::StoreOp::Store,
                         }),
                         stencil_ops: None,

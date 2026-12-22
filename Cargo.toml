@@ -33,6 +33,8 @@ materials_component = { workspace = true }
 # the meshes plugin's editor; plan doc, Phase C step 1).
 meshes_component = { workspace = true }
 helio-mats        = { workspace = true }
+# The engine's depth convention (the mesh viewport's projection).
+helio-core        = { workspace = true }
 pollster          = "0.4"
 engine_state      = { workspace = true }
 asset_import      = { workspace = true }
