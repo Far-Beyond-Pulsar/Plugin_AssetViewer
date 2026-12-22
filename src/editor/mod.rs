@@ -1,3 +1,4 @@
+mod camera;
 #[cfg(test)]
 mod graph_material_tests;
 pub mod materials;

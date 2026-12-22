@@ -84,12 +84,8 @@ impl AssetViewerPanel {
                         Ok(asset) => {
                             panel.native_mesh_asset = Some(std::sync::Arc::new(asset.clone()));
                             panel.populate_mesh_materials(asset, window, cx);
-                            if let (Some(device), Some(queue), Some(path)) = (
-                                panel.device.clone(),
-                                panel.queue.clone(),
-                                panel.current_path.clone(),
-                            ) {
-                                panel.load_native_mesh(&device, &queue, &path);
+                            if panel.device.is_some() {
+                                panel.begin_mesh_load(cx);
                             }
                         }
                         Err(error) => {

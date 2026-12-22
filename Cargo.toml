@@ -26,6 +26,8 @@ ui      = { workspace = true }
 
 plugin_editor_api = { workspace = true, features = ["editor"] }
 ui_common         = { workspace = true }
+# Meshes load in editor tasks.
+editor_task_queue = { workspace = true }
 helio_component   = { workspace = true }
 # Material graph previews (the materials' one compiler).
 materials_component = { workspace = true }
@@ -33,6 +35,8 @@ materials_component = { workspace = true }
 # the meshes plugin's editor; plan doc, Phase C step 1).
 meshes_component = { workspace = true }
 helio-mats        = { workspace = true }
+# The engine's depth convention (the mesh viewport's projection).
+helio-core        = { workspace = true }
 pollster          = "0.4"
 engine_state      = { workspace = true }
 asset_import      = { workspace = true }

@@ -128,6 +128,9 @@ pub struct AssetViewerPanel {
     pub density_error: Option<String>,
     /// Why the open mesh could not be shown, if it couldn't.
     pub mesh_error: Option<String>,
+    /// The mesh is being read in a task.
+    pub mesh_loading: bool,
+    pub(super) mesh_load: Option<Task<()>>,
     pub density_job_id: u64,
     pub density_cancel: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     pub density_task: Option<Task<()>>,
@@ -158,6 +161,8 @@ pub struct AssetViewerPanel {
     pub orbiting: bool,
     pub last_drag_pos: Option<Point<Pixels>>,
     pub orbit_target: [f32; 3],
+    /// Radius of the shown model's bounding sphere, centred on the origin.
+    pub bounds_radius: f32,
     pub move_speed: f32,
     pub keys: [bool; 6],
     pub needs_rebuild: bool,
@@ -603,6 +608,8 @@ impl AssetViewerPanel {
             density_progress: None,
             density_error: None,
             mesh_error: None,
+            mesh_loading: false,
+            mesh_load: None,
             density_job_id: 0,
             density_cancel: None,
             density_task: None,
@@ -630,6 +637,7 @@ impl AssetViewerPanel {
             orbiting: false,
             last_drag_pos: None,
             orbit_target: [0.0, 0.0, 0.0],
+            bounds_radius: 3f32.sqrt() * 0.5,
             move_speed: 0.5,
             keys: [false; 6],
             needs_rebuild: true,
