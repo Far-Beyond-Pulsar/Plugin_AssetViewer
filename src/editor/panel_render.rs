@@ -1,8 +1,10 @@
+use editor_task_queue::{TaskDescription, TaskDuration};
 use gpui::prelude::*;
 use gpui::*;
 use rust_i18n::t;
 use ui::dock::{Panel, PanelEvent};
 use ui::{h_flex, v_flex, ActiveTheme};
+use ui_common::in_task::InTask as _;
 
 use super::camera;
 use super::panel::{AssetViewerPanel, MeshProps, MeshRenderMode, SceneStats};
@@ -669,6 +671,364 @@ fn bounds_radius(min: [f32; 3], max: [f32; 3], scale: f32) -> f32 {
     half.iter().map(|h| h * h).sum::<f32>().sqrt()
 }
 
+/// A mesh read and normalized for the viewport, ready to upload.
+pub(crate) struct PreparedMesh {
+    /// `VERTEX_FLOATS` per vertex, centred and scaled into a unit box.
+    pub(crate) verts: Vec<f32>,
+    pub(crate) indices: Vec<u32>,
+    pub(crate) mesh_props: Vec<MeshProps>,
+    pub(crate) scene_stats: SceneStats,
+    pub(crate) bounds_radius: f32,
+}
+
+/// Read, parse and normalize the mesh at `path`. Reads files and can take
+/// seconds for a large model: it runs in an editor task, never on the UI
+/// thread. `asset` is the already decoded `.mesh` of `path`, if there is one.
+pub(crate) fn prepare_mesh(
+    path: &std::path::Path,
+    asset: Option<std::sync::Arc<meshes_component::mesh_cache::MeshAssetUpload>>,
+) -> Result<PreparedMesh, String> {
+    if path.extension().and_then(|e| e.to_str()) == Some("mesh") {
+        let asset = match asset {
+            Some(asset) => asset,
+            None => std::sync::Arc::new(
+                meshes_component::mesh_files::load_mesh_asset_upload(path)
+                    .ok_or_else(|| native_mesh_error(path))?,
+            ),
+        };
+        return prepare_native_mesh(&asset, path);
+    }
+    // A linked source previews its imported asset (#1108).
+    if let Some(native) = linked_native_asset(path) {
+        let upload = meshes_component::mesh_files::load_mesh_asset_upload(&native)
+            .ok_or_else(|| native_mesh_error(&native))?;
+        let mut prepared = prepare_native_mesh(&upload, &native)?;
+        prepared.scene_stats.generator = format!(
+            "Pulsar native mesh, imported from {}",
+            path.file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or_default()
+        );
+        return Ok(prepared);
+    }
+
+    let mut registry = solid_rs::registry::Registry::new();
+    registry.register_loader(solid_fbx::FbxLoader);
+
+    let solid_scene = match registry.load_file(path) {
+        Ok(s) => s,
+        Err(e) => return Err(format!("Could not load {}: {e}", path.display())),
+    };
+
+    // Walk the node DAG to get the world-space transform for each mesh.
+    let mut mesh_world = Vec::<(usize, [f32; 16])>::new();
+    {
+        let mut stack: Vec<(solid_rs::scene::NodeId, [f32; 16])> = solid_scene
+            .roots
+            .iter()
+            .map(|&id| (id, glam::Mat4::IDENTITY.to_cols_array()))
+            .collect();
+        while let Some((node_id, parent_cols)) = stack.pop() {
+            let Some(node) = solid_scene.node(node_id) else {
+                continue;
+            };
+            let node_mat = node.transform.to_matrix().to_cols_array();
+            let mut prod = [0.0f32; 16];
+            for col in 0..4 {
+                for row in 0..4 {
+                    let mut sum = 0.0;
+                    for k in 0..4 {
+                        sum += node_mat[k * 4 + col] * parent_cols[row * 4 + k];
+                    }
+                    prod[row * 4 + col] = sum;
+                }
+            }
+            if let Some(mesh_idx) = node.mesh {
+                mesh_world.push((mesh_idx, prod));
+            }
+            for &child_id in &node.children {
+                stack.push((child_id, prod));
+            }
+        }
+    }
+
+    // First pass: collect all transformed vertices + compute bounding box
+    struct MeshVert {
+        px: f32,
+        py: f32,
+        pz: f32,
+        nx: f32,
+        ny: f32,
+        nz: f32,
+    }
+    let mut all_verts: Vec<MeshVert> = Vec::new();
+    let mut indices: Vec<u32> = Vec::new();
+    let mut bbox_min = [f32::MAX; 3];
+    let mut bbox_max = [f32::MIN; 3];
+
+    for (mesh_idx, mesh) in solid_scene.meshes.iter().enumerate() {
+        let world_mat = mesh_world
+            .iter()
+            .find(|(idx, _)| *idx == mesh_idx)
+            .map(|(_, m)| *m)
+            .unwrap_or(glam::Mat4::IDENTITY.to_cols_array());
+
+        let rot: [[f32; 3]; 3] = [
+            [world_mat[0], world_mat[4], world_mat[8]],
+            [world_mat[1], world_mat[5], world_mat[9]],
+            [world_mat[2], world_mat[6], world_mat[10]],
+        ];
+
+        let base = all_verts.len() as u32;
+        for v in &mesh.vertices {
+            let px = v.position.x * rot[0][0]
+                + v.position.y * rot[0][1]
+                + v.position.z * rot[0][2]
+                + world_mat[12];
+            let py = v.position.x * rot[1][0]
+                + v.position.y * rot[1][1]
+                + v.position.z * rot[1][2]
+                + world_mat[13];
+            let pz = v.position.x * rot[2][0]
+                + v.position.y * rot[2][1]
+                + v.position.z * rot[2][2]
+                + world_mat[14];
+            let (nx, ny, nz) = match v.normal {
+                Some(n) => (
+                    n.x * rot[0][0] + n.y * rot[0][1] + n.z * rot[0][2],
+                    n.x * rot[1][0] + n.y * rot[1][1] + n.z * rot[1][2],
+                    n.x * rot[2][0] + n.y * rot[2][1] + n.z * rot[2][2],
+                ),
+                None => (0.0, 1.0, 0.0),
+            };
+            bbox_min[0] = bbox_min[0].min(px);
+            bbox_min[1] = bbox_min[1].min(py);
+            bbox_min[2] = bbox_min[2].min(pz);
+            bbox_max[0] = bbox_max[0].max(px);
+            bbox_max[1] = bbox_max[1].max(py);
+            bbox_max[2] = bbox_max[2].max(pz);
+            all_verts.push(MeshVert {
+                px,
+                py,
+                pz,
+                nx,
+                ny,
+                nz,
+            });
+        }
+
+        for prim in &mesh.primitives {
+            if prim.topology != solid_rs::geometry::Topology::TriangleList {
+                continue;
+            }
+            for i in &prim.indices {
+                indices.push(base + i);
+            }
+        }
+    }
+
+    // Compute center and scale to normalize mesh to unit size
+    let center = [
+        (bbox_min[0] + bbox_max[0]) * 0.5,
+        (bbox_min[1] + bbox_max[1]) * 0.5,
+        (bbox_min[2] + bbox_max[2]) * 0.5,
+    ];
+    let extent = [
+        bbox_max[0] - bbox_min[0],
+        bbox_max[1] - bbox_min[1],
+        bbox_max[2] - bbox_min[2],
+    ];
+    let max_extent = extent[0].max(extent[1]).max(extent[2]).max(1e-6);
+
+    let scale = 1.0 / max_extent;
+    let radius = bounds_radius(bbox_min, bbox_max, scale);
+    let mut verts: Vec<f32> = Vec::with_capacity(all_verts.len() * VERTEX_FLOATS);
+    for mv in &all_verts {
+        verts.push((mv.px - center[0]) * scale);
+        verts.push((mv.py - center[1]) * scale);
+        verts.push((mv.pz - center[2]) * scale);
+        verts.push(mv.nx);
+        verts.push(mv.ny);
+        verts.push(mv.nz);
+        // FBX preview carries no UV layer through this path.
+        verts.extend([0.0; 8]);
+    }
+
+    // Build per-mesh properties and scene stats
+    let mut total_verts: u32 = 0;
+    let mut total_indices_scene: u32 = 0;
+    let mut morph_total = 0;
+
+    let mesh_props: Vec<MeshProps> = solid_scene
+        .meshes
+        .iter()
+        .map(|mesh| {
+            let prim_indices: u32 = mesh
+                .primitives
+                .iter()
+                .filter(|p| p.topology == solid_rs::geometry::Topology::TriangleList)
+                .map(|p| p.indices.len() as u32)
+                .sum();
+            let mat_name = mesh
+                .primitives
+                .first()
+                .and_then(|p| p.material_index)
+                .and_then(|mi| solid_scene.materials.get(mi))
+                .map(|m| m.name.clone())
+                .unwrap_or_default();
+            let bb = mesh
+                .bounds
+                .as_ref()
+                .map(|b| ([b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z]))
+                .unwrap_or(([0.0; 3], [0.0; 3]));
+            morph_total += mesh.morph_targets.len();
+
+            total_verts += mesh.vertices.len() as u32;
+            total_indices_scene += prim_indices;
+
+            MeshProps {
+                name: mesh.name.clone(),
+                vertex_count: mesh.vertices.len() as u32,
+                index_count: prim_indices,
+                triangle_count: prim_indices / 3,
+                primitive_count: mesh.primitives.len(),
+                morph_count: mesh.morph_targets.len(),
+                has_normals: mesh.vertices.iter().any(|v| v.normal.is_some()),
+                has_tangents: mesh.vertices.iter().any(|v| v.tangent.is_some()),
+                has_uvs: mesh.vertices.iter().any(|v| v.uvs[0].is_some()),
+                has_vertex_colors: mesh
+                    .vertices
+                    .iter()
+                    .any(|v| v.colors.iter().any(|c| c.is_some())),
+                has_skin: mesh.vertices.iter().any(|v| v.skin_weights.is_some()),
+                material_name: mat_name,
+                bounds_min: bb.0,
+                bounds_max: bb.1,
+            }
+        })
+        .collect();
+
+    let scene_stats = SceneStats {
+        name: solid_scene.name.clone(),
+        generator: solid_scene.metadata.generator.clone().unwrap_or_default(),
+        mesh_count: solid_scene.meshes.len(),
+        total_vertices: total_verts,
+        total_indices: total_indices_scene,
+        material_count: solid_scene.materials.len(),
+        texture_count: solid_scene.textures.len(),
+        image_count: solid_scene.images.len(),
+        light_count: solid_scene.lights.len(),
+        camera_count: solid_scene.cameras.len(),
+        animation_count: solid_scene.animations.len(),
+        skin_count: solid_scene.skins.len(),
+        morph_target_count: morph_total,
+        has_skin: solid_scene.skins.len() > 0,
+        has_animations: solid_scene.animations.len() > 0,
+        total_joints: solid_scene.skins.iter().map(|s| s.joints.len()).sum(),
+        meshes: mesh_props.clone(),
+    };
+
+    if verts.is_empty() || indices.is_empty() {
+        return Err(format!("{} has no renderable triangles", path.display()));
+    }
+
+    Ok(PreparedMesh {
+        verts,
+        indices,
+        mesh_props,
+        scene_stats,
+        bounds_radius: radius,
+    })
+}
+
+/// Native `.mesh` assets: already triangulated and merged, so no scene walk,
+/// just normalize into the viewport's unit box.
+fn prepare_native_mesh(
+    asset: &meshes_component::mesh_cache::MeshAssetUpload,
+    path: &std::path::Path,
+) -> Result<PreparedMesh, String> {
+    let source = &asset.geometry.vertices;
+    if source.is_empty() || asset.geometry.indices.is_empty() {
+        return Err(format!("{} has no renderable triangles", path.display()));
+    }
+    let mut bbox_min = [f32::MAX; 3];
+    let mut bbox_max = [f32::MIN; 3];
+    for v in source {
+        for axis in 0..3 {
+            bbox_min[axis] = bbox_min[axis].min(v.position[axis]);
+            bbox_max[axis] = bbox_max[axis].max(v.position[axis]);
+        }
+    }
+    let center = [0, 1, 2].map(|a| (bbox_min[a] + bbox_max[a]) * 0.5);
+    let max_extent = [0, 1, 2]
+        .map(|a| bbox_max[a] - bbox_min[a])
+        .into_iter()
+        .fold(1e-6f32, f32::max);
+    let scale = 1.0 / max_extent;
+    let radius = bounds_radius(bbox_min, bbox_max, scale);
+
+    let unpack = |packed: u32| -> [f32; 3] {
+        let c = |shift: u32| ((packed >> shift) as u8 as i8 as f32 / 127.0).max(-1.0);
+        [c(0), c(8), c(16)]
+    };
+    let mut verts: Vec<f32> = Vec::with_capacity(source.len() * VERTEX_FLOATS);
+    for v in source {
+        for axis in 0..3 {
+            verts.push((v.position[axis] - center[axis]) * scale);
+        }
+        verts.extend(unpack(v.normal));
+        verts.extend(v.tex_coords0);
+        verts.extend(v.lightmap_uv());
+        verts.extend(unpack(v.tangent));
+        verts.push(v.bitangent_sign());
+    }
+
+    let triangles = (asset.geometry.indices.len() / 3) as u32;
+    let has_uvs = source.iter().any(|v| v.tex_coords0 != [0.0, 0.0]);
+    let name = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or_default()
+        .to_owned();
+    let mesh_props = vec![MeshProps {
+        name: name.clone(),
+        vertex_count: source.len() as u32,
+        index_count: asset.geometry.indices.len() as u32,
+        triangle_count: triangles,
+        primitive_count: asset.sections.len(),
+        morph_count: 0,
+        has_normals: true,
+        has_tangents: true,
+        has_uvs,
+        has_vertex_colors: false,
+        has_skin: false,
+        material_name: asset
+            .material_slots
+            .first()
+            .map(|slot| slot.name.clone())
+            .unwrap_or_default(),
+        bounds_min: bbox_min,
+        bounds_max: bbox_max,
+    }];
+    let scene_stats = SceneStats {
+        name,
+        generator: "Pulsar native mesh".to_owned(),
+        mesh_count: 1,
+        total_vertices: source.len() as u32,
+        total_indices: asset.geometry.indices.len() as u32,
+        material_count: asset.material_slots.len(),
+        meshes: mesh_props.clone(),
+        ..Default::default()
+    };
+    Ok(PreparedMesh {
+        verts,
+        indices: asset.geometry.indices.clone(),
+        mesh_props,
+        scene_stats,
+        bounds_radius: radius,
+    })
+}
+
 impl AssetViewerPanel {
     /// Drop everything made on the GPU device, after it was lost (a driver
     /// reset, a removed GPU). [`Self::init_surface`] makes it all again on
@@ -793,9 +1153,12 @@ impl AssetViewerPanel {
             self.depth_view = Some(dv);
 
             self.setup_mesh_pipeline(&device, &queue, &config);
-            self.load_and_upload_mesh(&device, &queue);
+            // A `.mesh` whose materials are still being read loads when
+            // that read finishes.
+            if !self.asset_loading {
+                self.begin_mesh_load(cx);
+            }
             self.rebuild_graph_draws(cx);
-            self.rebuild_density_resources();
         }
         self.needs_rebuild = false;
     }
@@ -1240,360 +1603,59 @@ impl AssetViewerPanel {
         self.checker_pipeline = Some(pipeline);
     }
 
-    /// Native `.mesh` assets: already triangulated and merged, so no scene
-    /// walk — just normalize into the viewport's unit box.
-    pub(crate) fn load_native_mesh(
-        &mut self,
-        device: &wgpu::Device,
-        queue: &wgpu::Queue,
-        path: &std::path::Path,
-    ) {
-        if self.asset_loading {
-            return;
-        }
-        let asset = self
-            .native_mesh_asset
-            .as_deref()
-            .cloned()
-            .or_else(|| meshes_component::mesh_files::load_mesh_asset_upload(path));
-        let Some(asset) = asset else {
-            let error = native_mesh_error(path);
-            log::error!("{error}");
-            self.mesh_error = Some(error);
-            return;
-        };
-        let source = &asset.geometry.vertices;
-        if source.is_empty() || asset.geometry.indices.is_empty() {
-            let error = format!("{} has no renderable triangles", path.display());
-            log::error!("{error}");
-            self.mesh_error = Some(error);
-            return;
-        }
-        let mut bbox_min = [f32::MAX; 3];
-        let mut bbox_max = [f32::MIN; 3];
-        for v in source {
-            for axis in 0..3 {
-                bbox_min[axis] = bbox_min[axis].min(v.position[axis]);
-                bbox_max[axis] = bbox_max[axis].max(v.position[axis]);
-            }
-        }
-        let center = [0, 1, 2].map(|a| (bbox_min[a] + bbox_max[a]) * 0.5);
-        let max_extent = [0, 1, 2]
-            .map(|a| bbox_max[a] - bbox_min[a])
-            .into_iter()
-            .fold(1e-6f32, f32::max);
-        let scale = 1.0 / max_extent;
-        self.bounds_radius = bounds_radius(bbox_min, bbox_max, scale);
-        self.orbit_target = [0.0; 3];
-        self.distance = 2.0;
-
-        let unpack = |packed: u32| -> [f32; 3] {
-            let c = |shift: u32| ((packed >> shift) as u8 as i8 as f32 / 127.0).max(-1.0);
-            [c(0), c(8), c(16)]
-        };
-        let mut verts: Vec<f32> = Vec::with_capacity(source.len() * VERTEX_FLOATS);
-        for v in source {
-            for axis in 0..3 {
-                verts.push((v.position[axis] - center[axis]) * scale);
-            }
-            verts.extend(unpack(v.normal));
-            verts.extend(v.tex_coords0);
-            verts.extend(v.lightmap_uv());
-            verts.extend(unpack(v.tangent));
-            verts.push(v.bitangent_sign());
-        }
-
-        let triangles = (asset.geometry.indices.len() / 3) as u32;
-        let has_uvs = source.iter().any(|v| v.tex_coords0 != [0.0, 0.0]);
-        let name = path
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or_default()
-            .to_owned();
-        self.mesh_props = vec![MeshProps {
-            name: name.clone(),
-            vertex_count: source.len() as u32,
-            index_count: asset.geometry.indices.len() as u32,
-            triangle_count: triangles,
-            primitive_count: asset.sections.len(),
-            morph_count: 0,
-            has_normals: true,
-            has_tangents: true,
-            has_uvs,
-            has_vertex_colors: false,
-            has_skin: false,
-            material_name: asset
-                .material_slots
-                .first()
-                .map(|slot| slot.name.clone())
-                .unwrap_or_default(),
-            bounds_min: bbox_min,
-            bounds_max: bbox_max,
-        }];
-        self.scene_stats = SceneStats {
-            name,
-            generator: "Pulsar native mesh".to_owned(),
-            mesh_count: 1,
-            total_vertices: source.len() as u32,
-            total_indices: asset.geometry.indices.len() as u32,
-            material_count: asset.material_slots.len(),
-            meshes: self.mesh_props.clone(),
-            ..Default::default()
-        };
-        self.upload_mesh_buffers(device, queue, &verts, &asset.geometry.indices);
-    }
-
-    fn load_and_upload_mesh(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+    /// Read the open mesh in an editor task and upload it when it arrives.
+    /// The panel shows its loading state until then; asking again replaces
+    /// the pending load.
+    pub(crate) fn begin_mesh_load(&mut self, cx: &mut Context<Self>) {
         let Some(path) = self.current_path.clone() else {
             return;
         };
-        let path = &path;
+        let asset = self.native_mesh_asset.clone();
         self.mesh_error = None;
-        if path.extension().and_then(|e| e.to_str()) == Some("mesh") {
-            self.load_native_mesh(device, queue, path);
-            return;
-        }
-        // A linked source previews its imported asset (#1108).
-        if let Some(asset) = linked_native_asset(path) {
-            self.load_native_mesh(device, queue, &asset);
-            self.scene_stats.generator = format!(
-                "Pulsar native mesh, imported from {}",
-                path.file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or_default()
-            );
-            return;
-        }
+        self.mesh_loading = true;
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        self.mesh_load = Some(cx.in_task(
+            TaskDescription::new(format!("Load mesh: {name}"), "assets", TaskDuration::Short),
+            move |ctx| {
+                ctx.set_phase("Reading and parsing the mesh");
+                prepare_mesh(&path, asset)
+            },
+            |panel, result, cx| {
+                panel.mesh_loading = false;
+                panel.apply_prepared_mesh(result, cx);
+                cx.notify();
+            },
+        ));
+    }
 
-        let mut registry = solid_rs::registry::Registry::new();
-        registry.register_loader(solid_fbx::FbxLoader);
-
-        let solid_scene = match registry.load_file(path) {
-            Ok(s) => s,
-            Err(e) => {
-                log::error!("Failed to load FBX {:?}: {}", path, e);
-                self.mesh_error = Some(format!("Could not load {}: {e}", path.display()));
+    fn apply_prepared_mesh(
+        &mut self,
+        result: Result<PreparedMesh, String>,
+        cx: &mut Context<Self>,
+    ) {
+        let mesh = match result {
+            Ok(mesh) => mesh,
+            Err(error) => {
+                log::error!("{error}");
+                self.mesh_error = Some(error);
                 return;
             }
         };
-
-        // Walk the node DAG to get the world-space transform for each mesh.
-        let mut mesh_world = Vec::<(usize, [f32; 16])>::new();
-        {
-            let mut stack: Vec<(solid_rs::scene::NodeId, [f32; 16])> = solid_scene
-                .roots
-                .iter()
-                .map(|&id| (id, glam::Mat4::IDENTITY.to_cols_array()))
-                .collect();
-            while let Some((node_id, parent_cols)) = stack.pop() {
-                let Some(node) = solid_scene.node(node_id) else {
-                    continue;
-                };
-                let node_mat = node.transform.to_matrix().to_cols_array();
-                let mut prod = [0.0f32; 16];
-                for col in 0..4 {
-                    for row in 0..4 {
-                        let mut sum = 0.0;
-                        for k in 0..4 {
-                            sum += node_mat[k * 4 + col] * parent_cols[row * 4 + k];
-                        }
-                        prod[row * 4 + col] = sum;
-                    }
-                }
-                if let Some(mesh_idx) = node.mesh {
-                    mesh_world.push((mesh_idx, prod));
-                }
-                for &child_id in &node.children {
-                    stack.push((child_id, prod));
-                }
-            }
-        }
-
-        // First pass: collect all transformed vertices + compute bounding box
-        struct MeshVert {
-            px: f32,
-            py: f32,
-            pz: f32,
-            nx: f32,
-            ny: f32,
-            nz: f32,
-        }
-        let mut all_verts: Vec<MeshVert> = Vec::new();
-        let mut indices: Vec<u32> = Vec::new();
-        let mut bbox_min = [f32::MAX; 3];
-        let mut bbox_max = [f32::MIN; 3];
-
-        for (mesh_idx, mesh) in solid_scene.meshes.iter().enumerate() {
-            let world_mat = mesh_world
-                .iter()
-                .find(|(idx, _)| *idx == mesh_idx)
-                .map(|(_, m)| *m)
-                .unwrap_or(glam::Mat4::IDENTITY.to_cols_array());
-
-            let rot: [[f32; 3]; 3] = [
-                [world_mat[0], world_mat[4], world_mat[8]],
-                [world_mat[1], world_mat[5], world_mat[9]],
-                [world_mat[2], world_mat[6], world_mat[10]],
-            ];
-
-            let base = all_verts.len() as u32;
-            for v in &mesh.vertices {
-                let px = v.position.x * rot[0][0]
-                    + v.position.y * rot[0][1]
-                    + v.position.z * rot[0][2]
-                    + world_mat[12];
-                let py = v.position.x * rot[1][0]
-                    + v.position.y * rot[1][1]
-                    + v.position.z * rot[1][2]
-                    + world_mat[13];
-                let pz = v.position.x * rot[2][0]
-                    + v.position.y * rot[2][1]
-                    + v.position.z * rot[2][2]
-                    + world_mat[14];
-                let (nx, ny, nz) = match v.normal {
-                    Some(n) => (
-                        n.x * rot[0][0] + n.y * rot[0][1] + n.z * rot[0][2],
-                        n.x * rot[1][0] + n.y * rot[1][1] + n.z * rot[1][2],
-                        n.x * rot[2][0] + n.y * rot[2][1] + n.z * rot[2][2],
-                    ),
-                    None => (0.0, 1.0, 0.0),
-                };
-                bbox_min[0] = bbox_min[0].min(px);
-                bbox_min[1] = bbox_min[1].min(py);
-                bbox_min[2] = bbox_min[2].min(pz);
-                bbox_max[0] = bbox_max[0].max(px);
-                bbox_max[1] = bbox_max[1].max(py);
-                bbox_max[2] = bbox_max[2].max(pz);
-                all_verts.push(MeshVert {
-                    px,
-                    py,
-                    pz,
-                    nx,
-                    ny,
-                    nz,
-                });
-            }
-
-            for prim in &mesh.primitives {
-                if prim.topology != solid_rs::geometry::Topology::TriangleList {
-                    continue;
-                }
-                for i in &prim.indices {
-                    indices.push(base + i);
-                }
-            }
-        }
-
-        // Compute center and scale to normalize mesh to unit size
-        let center = [
-            (bbox_min[0] + bbox_max[0]) * 0.5,
-            (bbox_min[1] + bbox_max[1]) * 0.5,
-            (bbox_min[2] + bbox_max[2]) * 0.5,
-        ];
-        let extent = [
-            bbox_max[0] - bbox_min[0],
-            bbox_max[1] - bbox_min[1],
-            bbox_max[2] - bbox_min[2],
-        ];
-        let max_extent = extent[0].max(extent[1]).max(extent[2]).max(1e-6);
-
-        let scale = 1.0 / max_extent;
-        self.bounds_radius = bounds_radius(bbox_min, bbox_max, scale);
-        self.orbit_target = [0.0, 0.0, 0.0];
+        self.mesh_props = mesh.mesh_props;
+        self.scene_stats = mesh.scene_stats;
+        self.bounds_radius = mesh.bounds_radius;
+        self.orbit_target = [0.0; 3];
         self.distance = 2.0;
-        let mut verts: Vec<f32> = Vec::with_capacity(all_verts.len() * VERTEX_FLOATS);
-        for mv in &all_verts {
-            verts.push((mv.px - center[0]) * scale);
-            verts.push((mv.py - center[1]) * scale);
-            verts.push((mv.pz - center[2]) * scale);
-            verts.push(mv.nx);
-            verts.push(mv.ny);
-            verts.push(mv.nz);
-            // FBX preview carries no UV layer through this path.
-            verts.extend([0.0; 8]);
-        }
-
-        // Build per-mesh properties and scene stats
-        let mut total_verts: u32 = 0;
-        let mut total_indices_scene: u32 = 0;
-        let mut morph_total = 0;
-
-        self.mesh_props = solid_scene
-            .meshes
-            .iter()
-            .map(|mesh| {
-                let prim_indices: u32 = mesh
-                    .primitives
-                    .iter()
-                    .filter(|p| p.topology == solid_rs::geometry::Topology::TriangleList)
-                    .map(|p| p.indices.len() as u32)
-                    .sum();
-                let mat_name = mesh
-                    .primitives
-                    .first()
-                    .and_then(|p| p.material_index)
-                    .and_then(|mi| solid_scene.materials.get(mi))
-                    .map(|m| m.name.clone())
-                    .unwrap_or_default();
-                let bb = mesh
-                    .bounds
-                    .as_ref()
-                    .map(|b| ([b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z]))
-                    .unwrap_or(([0.0; 3], [0.0; 3]));
-                morph_total += mesh.morph_targets.len();
-
-                total_verts += mesh.vertices.len() as u32;
-                total_indices_scene += prim_indices;
-
-                MeshProps {
-                    name: mesh.name.clone(),
-                    vertex_count: mesh.vertices.len() as u32,
-                    index_count: prim_indices,
-                    triangle_count: prim_indices / 3,
-                    primitive_count: mesh.primitives.len(),
-                    morph_count: mesh.morph_targets.len(),
-                    has_normals: mesh.vertices.iter().any(|v| v.normal.is_some()),
-                    has_tangents: mesh.vertices.iter().any(|v| v.tangent.is_some()),
-                    has_uvs: mesh.vertices.iter().any(|v| v.uvs[0].is_some()),
-                    has_vertex_colors: mesh
-                        .vertices
-                        .iter()
-                        .any(|v| v.colors.iter().any(|c| c.is_some())),
-                    has_skin: mesh.vertices.iter().any(|v| v.skin_weights.is_some()),
-                    material_name: mat_name,
-                    bounds_min: bb.0,
-                    bounds_max: bb.1,
-                }
-            })
-            .collect();
-
-        self.scene_stats = SceneStats {
-            name: solid_scene.name.clone(),
-            generator: solid_scene.metadata.generator.clone().unwrap_or_default(),
-            mesh_count: solid_scene.meshes.len(),
-            total_vertices: total_verts,
-            total_indices: total_indices_scene,
-            material_count: solid_scene.materials.len(),
-            texture_count: solid_scene.textures.len(),
-            image_count: solid_scene.images.len(),
-            light_count: solid_scene.lights.len(),
-            camera_count: solid_scene.cameras.len(),
-            animation_count: solid_scene.animations.len(),
-            skin_count: solid_scene.skins.len(),
-            morph_target_count: morph_total,
-            has_skin: solid_scene.skins.len() > 0,
-            has_animations: solid_scene.animations.len() > 0,
-            total_joints: solid_scene.skins.iter().map(|s| s.joints.len()).sum(),
-            meshes: self.mesh_props.clone(),
-        };
-
-        if verts.is_empty() || indices.is_empty() {
-            log::error!("FBX {:?} has no renderable triangles", path);
-            self.mesh_error = Some(format!("{} has no renderable triangles", path.display()));
+        // Without a surface yet, `init_surface` loads again once it has one.
+        let (Some(device), Some(queue)) = (self.device.clone(), self.queue.clone()) else {
             return;
-        }
-
-        self.upload_mesh_buffers(device, queue, &verts, &indices);
+        };
+        self.upload_mesh_buffers(&device, &queue, &mesh.verts, &mesh.indices);
+        self.rebuild_graph_draws(cx);
+        self.rebuild_density_resources();
     }
 
     /// Upload normalized `[pos.xyz, normal.xyz]` vertices and triangle

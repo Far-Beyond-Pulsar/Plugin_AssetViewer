@@ -96,7 +96,10 @@ impl Render for ViewportPanel {
                 }
 
                 let surface_elem: gpui::AnyElement =
-                    if editor.asset_loading || editor.graph_materials_loading {
+                    if editor.asset_loading
+                        || editor.mesh_loading
+                        || editor.graph_materials_loading
+                    {
                         div()
                             .size_full()
                             .flex()

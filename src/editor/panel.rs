@@ -128,6 +128,9 @@ pub struct AssetViewerPanel {
     pub density_error: Option<String>,
     /// Why the open mesh could not be shown, if it couldn't.
     pub mesh_error: Option<String>,
+    /// The mesh is being read in a task.
+    pub mesh_loading: bool,
+    pub(super) mesh_load: Option<Task<()>>,
     pub density_job_id: u64,
     pub density_cancel: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
     pub density_task: Option<Task<()>>,
@@ -605,6 +608,8 @@ impl AssetViewerPanel {
             density_progress: None,
             density_error: None,
             mesh_error: None,
+            mesh_loading: false,
+            mesh_load: None,
             density_job_id: 0,
             density_cancel: None,
             density_task: None,

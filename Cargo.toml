@@ -26,6 +26,8 @@ ui      = { workspace = true }
 
 plugin_editor_api = { workspace = true, features = ["editor"] }
 ui_common         = { workspace = true }
+# Meshes load in editor tasks.
+editor_task_queue = { workspace = true }
 helio_component   = { workspace = true }
 # Material graph previews (the materials' one compiler).
 materials_component = { workspace = true }
