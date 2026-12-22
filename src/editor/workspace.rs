@@ -62,6 +62,9 @@ impl ViewportPanel {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        if let Some(editor) = editor.upgrade() {
+            cx.observe(&editor, |_, _, cx| cx.notify()).detach();
+        }
         Self {
             editor,
             focus_handle: cx.focus_handle(),
@@ -468,7 +471,15 @@ impl Render for ViewportPanel {
                             AssetViewerPanel::on_pan_mouse_up(cx),
                         )
                         .on_scroll_wheel(AssetViewerPanel::on_image_scroll(cx))
+                        .relative()
                         .child(surface_elem)
+                        .child(
+                            div()
+                                .absolute()
+                                .top(px(12.0))
+                                .left(px(12.0))
+                                .child(editor.render_channel_bar(cx)),
+                        )
                         .into_any_element()
                 }
             })

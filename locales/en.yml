@@ -85,3 +85,44 @@ AssetViewer.Mode.UvLayout: "UV Layout"
 AssetViewer.Mode.Uv1: "UV 1"
 AssetViewer.Mode.Uv2: "UV 2"
 AssetViewer.Mode.Density: "Density"
+
+AssetViewer.Channel.Section: Channels
+AssetViewer.Channel.All: All
+AssetViewer.Channel.Hint: Click to see this channel alone, Shift-click to combine channels
+AssetViewer.Channel.SavedFile: Splitting and packing use the saved file. Save your edits first.
+AssetViewer.Split.Button: Split into files
+AssetViewer.Split.Done: "Wrote %{files}."
+AssetViewer.Split.Exists: "These files already exist: %{files}"
+AssetViewer.Split.Replace: Replace them
+AssetViewer.Split.Cancel: Cancel
+AssetViewer.Pack.Open: Pack channels
+AssetViewer.Pack.Presets: Preset
+AssetViewer.Pack.Choose: Choose a texture
+AssetViewer.Pack.ThisTexture: This texture
+AssetViewer.Pack.NoTexture: No texture
+AssetViewer.Pack.Value: Value
+AssetViewer.Pack.Invert: Invert
+AssetViewer.Pack.Colour: Red, green and blue are colour
+AssetViewer.Pack.ColourHint: On for colour (sRGB) output, off for data such as roughness. It only changes how textures of another size are resized.
+AssetViewer.Pack.Save: Save as new texture
+AssetViewer.Pack.Close: Close
+AssetViewer.Pack.Done: "Wrote %{file}."
+AssetViewer.Pack.Resampled: "Textures of other sizes are resized to %{width} x %{height}."
+AssetViewer.Pack.Stretched: A texture with a different shape is stretched.
+AssetViewer.Pack.EightBit: Sources with more than 8 bits per channel are written with 8.
+AssetViewer.Pack.NoCloud: Saving a packed texture is unavailable for cloud projects.
+AssetViewer.Preset.Custom: Custom
+AssetViewer.Preset.OcclusionRoughnessMetalness: Occlusion, roughness, metalness
+AssetViewer.Preset.MetalnessOcclusionDetailSmoothness: Metalness, occlusion, detail, smoothness
+AssetViewer.Preset.ColourOpacity: Colour with opacity
+AssetViewer.Preset.FlipNormalGreen: "Normal map: flip green"
+AssetViewer.Slot.Red: Red
+AssetViewer.Slot.Green: Green
+AssetViewer.Slot.Blue: Blue
+AssetViewer.Slot.Alpha: Alpha
+AssetViewer.Slot.Occlusion: Occlusion
+AssetViewer.Slot.Roughness: Roughness
+AssetViewer.Slot.Metalness: Metalness
+AssetViewer.Slot.Detail: Detail mask
+AssetViewer.Slot.Smoothness: Smoothness
+AssetViewer.Slot.Opacity: Opacity
