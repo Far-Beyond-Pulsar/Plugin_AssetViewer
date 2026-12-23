@@ -3,14 +3,7 @@ use std::path::PathBuf;
 
 use plugin_editor_api::undo::lock;
 
-/// One image edit: the image on the other side of it (before it, until it
-/// is undone; after it, until it is redone).
-#[derive(Debug)]
-pub struct ImageEdit {
-    other: (u32, u32, Vec<u8>),
-}
-
-impl plugin_editor_api::UndoEntry for ImageEdit {}
+use super::image_edit::{ImageEdit, Reversible};
 
 #[derive(Debug, Clone, Default)]
 pub struct SceneStats {
@@ -357,13 +350,28 @@ impl AssetViewerPanel {
         cx.notify();
     }
 
+    /// Keep the image shown now as an undo step: the caller replaces it.
     pub fn commit_edit(&mut self) {
-        if let Some(d) = self.image_data.as_ref() {
-            let mut history = lock(&self.history);
-            history.push(ImageEdit { other: d.clone() });
-            history.seal();
-            self.modified = true;
+        if let Some(image) = self.image_data.clone() {
+            self.record(ImageEdit::Image(image));
         }
+    }
+
+    fn record(&mut self, edit: ImageEdit) {
+        let mut history = lock(&self.history);
+        history.push(edit);
+        history.seal();
+        self.modified = true;
+    }
+
+    /// Apply a change that another one takes back, as one undo step.
+    fn change(&mut self, change: Reversible) {
+        let Some(image) = self.image_data.as_mut() else {
+            return;
+        };
+        change.apply(image);
+        self.record(ImageEdit::Reversible(change.inverse()));
+        self.edit_apply();
     }
 
     fn edit_apply(&mut self) {
@@ -392,13 +400,12 @@ impl AssetViewerPanel {
         lock(&self.history).can_redo()
     }
 
-    /// Show the image `edit` holds and keep the one shown in its place, so
-    /// the same entry steps back the other way.
+    /// Show the other side of `edit`, which then leads back the other way.
     fn swap_image(&mut self, edit: &mut ImageEdit) -> bool {
-        let Some(current) = self.image_data.take() else {
+        let Some(image) = self.image_data.as_mut() else {
             return false;
         };
-        self.image_data = Some(std::mem::replace(&mut edit.other, current));
+        edit.step(image);
         self.modified = true;
         true
     }
@@ -414,73 +421,23 @@ impl AssetViewerPanel {
     }
 
     pub fn rotate_ccw(&mut self) {
-        self.commit_edit();
-        let Some((w, h, ref pixels)) = self.image_data else {
-            return;
-        };
-        let mut out = Vec::with_capacity(pixels.len());
-        for x in (0..w).rev() {
-            for y in 0..h {
-                let i = ((y * w + x) * 4) as usize;
-                out.extend_from_slice(&pixels[i..i + 4]);
-            }
-        }
-        self.image_data = Some((h, w, out));
-        self.edit_apply();
+        self.change(Reversible::RotateCcw);
     }
 
     pub fn rotate_90(&mut self) {
-        self.commit_edit();
-        let Some((w, h, ref pixels)) = self.image_data else {
-            return;
-        };
-        let mut out = Vec::with_capacity(pixels.len());
-        for x in 0..w {
-            for y in (0..h).rev() {
-                let i = ((y * w + x) * 4) as usize;
-                out.extend_from_slice(&pixels[i..i + 4]);
-            }
-        }
-        self.image_data = Some((h, w, out));
-        self.edit_apply();
+        self.change(Reversible::RotateCw);
     }
 
     pub fn flip_h(&mut self) {
-        self.commit_edit();
-        let Some((w, h, ref pixels)) = self.image_data else {
-            return;
-        };
-        let mut out = pixels.clone();
-        for y in 0..h {
-            for x in 0..w / 2 {
-                let a = ((y * w + x) * 4) as usize;
-                let b = ((y * w + (w - 1 - x)) * 4) as usize;
-                for c in 0..4 {
-                    out.swap(a + c, b + c);
-                }
-            }
-        }
-        self.image_data = Some((w, h, out));
-        self.edit_apply();
+        self.change(Reversible::FlipH);
     }
 
     pub fn flip_v(&mut self) {
-        self.commit_edit();
-        let Some((w, h, ref pixels)) = self.image_data else {
-            return;
-        };
-        let mut out = pixels.clone();
-        for y in 0..h / 2 {
-            for x in 0..w {
-                let a = ((y * w + x) * 4) as usize;
-                let b = (((h - 1 - y) * w + x) * 4) as usize;
-                for c in 0..4 {
-                    out.swap(a + c, b + c);
-                }
-            }
-        }
-        self.image_data = Some((w, h, out));
-        self.edit_apply();
+        self.change(Reversible::FlipV);
+    }
+
+    pub fn invert(&mut self) {
+        self.change(Reversible::Invert);
     }
 
     pub fn grayscale(&mut self) {
@@ -494,19 +451,6 @@ impl AssetViewerPanel {
             pixel[0] = l;
             pixel[1] = l;
             pixel[2] = l;
-        }
-        self.edit_apply();
-    }
-
-    pub fn invert(&mut self) {
-        self.commit_edit();
-        let Some((_w, _h, ref mut pixels)) = self.image_data else {
-            return;
-        };
-        for pixel in pixels.chunks_exact_mut(4) {
-            pixel[0] = 255 - pixel[0];
-            pixel[1] = 255 - pixel[1];
-            pixel[2] = 255 - pixel[2];
         }
         self.edit_apply();
     }
@@ -540,13 +484,17 @@ impl AssetViewerPanel {
     }
 
     pub fn resize(&mut self, new_w: u32, new_h: u32) {
+        if self
+            .image_data
+            .as_ref()
+            .is_none_or(|(w, h, _)| (*w, *h) == (new_w, new_h))
+        {
+            return;
+        }
         self.commit_edit();
         let Some((w, h, ref pixels)) = self.image_data else {
             return;
         };
-        if w == new_w && h == new_h {
-            return;
-        }
         let img = image::RgbaImage::from_raw(w, h, pixels.clone()).unwrap();
         let resized =
             image::imageops::resize(&img, new_w, new_h, image::imageops::FilterType::Lanczos3);
