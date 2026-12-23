@@ -65,3 +65,19 @@ AssetViewer.Mode.Normals: "Normales"
 AssetViewer.Mode.Uv1: "UV 1"
 AssetViewer.Mode.Uv2: "UV 2"
 AssetViewer.Mode.Density: "Densidad"
+AssetViewer.Bad: Malo
+AssetViewer.Good: Bueno
+AssetViewer.ComputingDensity: Calculando la densidad de la malla...
+AssetViewer.Viewport: Vista
+AssetViewer.Properties: Propiedades
+AssetViewer.CompilingGraphMaterials: Compilando materiales de grafo…
+AssetViewer.LoadingAsset: Cargando recurso…
+AssetViewer.MaterialSlot: Ranura de material %{number}
+AssetViewer.CouldNotReadNativeMesh: No se pudo leer la malla nativa %{path}
+AssetViewer.CouldNotRead: "No se pudo leer %{path}: %{error}"
+AssetViewer.FileEmpty: "%{path} está vacío"
+AssetViewer.NotAValidMesh: "%{path} no es una malla de Pulsar válida"
+AssetViewer.CouldNotLoadMesh: "No se pudo cargar la malla %{path}: %{error}"
+AssetViewer.CouldNotLoad: "No se pudo cargar %{path}: %{error}"
+AssetViewer.NoTrianglesToMeasure: La malla no tiene triángulos indexados que medir
+AssetViewer.DensityVertexMismatch: Los datos de densidad tienen %{data} vértices; la malla mostrada tiene %{mesh}

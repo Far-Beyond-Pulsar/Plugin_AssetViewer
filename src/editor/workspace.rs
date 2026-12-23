@@ -98,47 +98,46 @@ impl Render for ViewportPanel {
                     window.request_animation_frame();
                 }
 
-                let surface_elem: gpui::AnyElement =
-                    if editor.asset_loading
-                        || editor.mesh_loading
-                        || editor.graph_materials_loading
-                    {
-                        div()
-                            .size_full()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .text_color(gpui::rgb(0x888888))
-                            .child(if editor.graph_materials_loading {
-                                "Compiling graph materials…"
-                            } else {
-                                "Loading asset…"
-                            })
-                            .into_any_element()
-                    } else if let Some(error) = &editor.asset_error {
-                        div()
-                            .size_full()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .text_color(gpui::rgb(0xff7777))
-                            .child(error.clone())
-                            .into_any_element()
-                    } else if let Some(surface) = &editor.surface_handle {
-                        gpui::wgpu_surface(surface.clone())
-                            .defer_resize_until_mouse_up(true)
-                            .size_full()
-                            .into_any_element()
-                    } else {
-                        div()
-                            .size_full()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .text_color(gpui::rgb(0x888888))
-                            .child(t!("AssetViewer.Loading").to_string())
-                            .into_any_element()
-                    };
+                let surface_elem: gpui::AnyElement = if editor.asset_loading
+                    || editor.mesh_loading
+                    || editor.graph_materials_loading
+                {
+                    div()
+                        .size_full()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .text_color(gpui::rgb(0x888888))
+                        .child(if editor.graph_materials_loading {
+                            t!("AssetViewer.CompilingGraphMaterials").to_string()
+                        } else {
+                            t!("AssetViewer.LoadingAsset").to_string()
+                        })
+                        .into_any_element()
+                } else if let Some(error) = &editor.asset_error {
+                    div()
+                        .size_full()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .text_color(gpui::rgb(0xff7777))
+                        .child(error.clone())
+                        .into_any_element()
+                } else if let Some(surface) = &editor.surface_handle {
+                    gpui::wgpu_surface(surface.clone())
+                        .defer_resize_until_mouse_up(true)
+                        .size_full()
+                        .into_any_element()
+                } else {
+                    div()
+                        .size_full()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .text_color(gpui::rgb(0x888888))
+                        .child(t!("AssetViewer.Loading").to_string())
+                        .into_any_element()
+                };
 
                 if editor.is_3d {
                     let mode = editor.render_mode;
@@ -314,7 +313,7 @@ impl Render for ViewportPanel {
                                 .border_1()
                                 .border_color(cx.theme().border)
                                 .text_xs()
-                                .child("Bad")
+                                .child(t!("AssetViewer.Bad").to_string())
                                 .child(
                                     v_flex().w(px(28.0)).h(px(168.0)).children(
                                         [
@@ -363,7 +362,7 @@ impl Render for ViewportPanel {
                                         ),
                                     ),
                                 )
-                                .child("Good")
+                                .child(t!("AssetViewer.Good").to_string())
                                 .into_any_element()
                         } else {
                             div().into_any_element()
@@ -417,7 +416,7 @@ impl Render for ViewportPanel {
                                         .rounded(cx.theme().radius)
                                         .border_1()
                                         .border_color(cx.theme().border)
-                                        .child("Computing density of the mesh...")
+                                        .child(t!("AssetViewer.ComputingDensity").to_string())
                                         .child(
                                             div()
                                                 .w_full()
@@ -489,7 +488,7 @@ impl Render for ViewportPanel {
                 .flex()
                 .items_center()
                 .justify_center()
-                .child("Editor not available")
+                .child(t!("AssetViewer.EditorUnavailable").to_string())
                 .into_any_element()
         }
     }
@@ -539,7 +538,11 @@ impl ui::dock::Panel for ViewportPanel {
         h_flex()
             .gap_2()
             .items_center()
-            .child(div().text_sm().child("Viewport"))
+            .child(
+                div()
+                    .text_sm()
+                    .child(t!("AssetViewer.Viewport").to_string()),
+            )
             .into_any_element()
     }
 

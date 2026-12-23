@@ -65,3 +65,19 @@ AssetViewer.Mode.Normals: "नॉर्मल्स"
 AssetViewer.Mode.Uv1: "UV 1"
 AssetViewer.Mode.Uv2: "UV 2"
 AssetViewer.Mode.Density: "घनत्व"
+AssetViewer.Bad: खराब
+AssetViewer.Good: अच्छा
+AssetViewer.ComputingDensity: मेश का घनत्व परिकलित हो रहा है...
+AssetViewer.Viewport: व्यूपोर्ट
+AssetViewer.Properties: गुण
+AssetViewer.CompilingGraphMaterials: ग्राफ़ मटीरियल कंपाइल हो रहे हैं…
+AssetViewer.LoadingAsset: एसेट लोड हो रहा है…
+AssetViewer.MaterialSlot: मटीरियल स्लॉट %{number}
+AssetViewer.CouldNotReadNativeMesh: नेटिव मेश %{path} पढ़ा नहीं जा सका
+AssetViewer.CouldNotRead: "%{path} पढ़ा नहीं जा सका: %{error}"
+AssetViewer.FileEmpty: "%{path} खाली है"
+AssetViewer.NotAValidMesh: "%{path} मान्य Pulsar मेश नहीं है"
+AssetViewer.CouldNotLoadMesh: "मेश %{path} लोड नहीं हो सका: %{error}"
+AssetViewer.CouldNotLoad: "%{path} लोड नहीं हो सका: %{error}"
+AssetViewer.NoTrianglesToMeasure: मेश में मापने के लिए कोई इंडेक्स्ड त्रिभुज नहीं है
+AssetViewer.DensityVertexMismatch: घनत्व डेटा में %{data} वर्टेक्स हैं; दिखाए गए मेश में %{mesh} हैं

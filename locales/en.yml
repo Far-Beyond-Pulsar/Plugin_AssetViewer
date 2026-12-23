@@ -126,3 +126,19 @@ AssetViewer.Slot.Metalness: Metalness
 AssetViewer.Slot.Detail: Detail mask
 AssetViewer.Slot.Smoothness: Smoothness
 AssetViewer.Slot.Opacity: Opacity
+AssetViewer.Bad: Bad
+AssetViewer.Good: Good
+AssetViewer.ComputingDensity: Computing density of the mesh...
+AssetViewer.Viewport: Viewport
+AssetViewer.Properties: Properties
+AssetViewer.CompilingGraphMaterials: Compiling graph materials…
+AssetViewer.LoadingAsset: Loading asset…
+AssetViewer.MaterialSlot: Material Slot %{number}
+AssetViewer.CouldNotReadNativeMesh: Could not read native mesh %{path}
+AssetViewer.CouldNotRead: "Could not read %{path}: %{error}"
+AssetViewer.FileEmpty: "%{path} is empty"
+AssetViewer.NotAValidMesh: "%{path} is not a valid Pulsar mesh"
+AssetViewer.CouldNotLoadMesh: "Could not load mesh %{path}: %{error}"
+AssetViewer.CouldNotLoad: "Could not load %{path}: %{error}"
+AssetViewer.NoTrianglesToMeasure: Mesh has no indexed triangles to measure
+AssetViewer.DensityVertexMismatch: Density data has %{data} vertices; the displayed mesh has %{mesh}
