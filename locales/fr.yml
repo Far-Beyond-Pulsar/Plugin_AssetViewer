@@ -65,3 +65,19 @@ AssetViewer.Mode.Normals: "Normales"
 AssetViewer.Mode.Uv1: "UV 1"
 AssetViewer.Mode.Uv2: "UV 2"
 AssetViewer.Mode.Density: "Densité"
+AssetViewer.Bad: Mauvais
+AssetViewer.Good: Bon
+AssetViewer.ComputingDensity: Calcul de la densité du maillage...
+AssetViewer.Viewport: Vue
+AssetViewer.Properties: Propriétés
+AssetViewer.CompilingGraphMaterials: Compilation des matériaux de graphe…
+AssetViewer.LoadingAsset: Chargement de la ressource…
+AssetViewer.MaterialSlot: Emplacement de matériau %{number}
+AssetViewer.CouldNotReadNativeMesh: Impossible de lire le maillage natif %{path}
+AssetViewer.CouldNotRead: "Impossible de lire %{path} : %{error}"
+AssetViewer.FileEmpty: "%{path} est vide"
+AssetViewer.NotAValidMesh: "%{path} n’est pas un maillage Pulsar valide"
+AssetViewer.CouldNotLoadMesh: "Impossible de charger le maillage %{path} : %{error}"
+AssetViewer.CouldNotLoad: "Impossible de charger %{path} : %{error}"
+AssetViewer.NoTrianglesToMeasure: Le maillage n’a aucun triangle indexé à mesurer
+AssetViewer.DensityVertexMismatch: Les données de densité ont %{data} sommets ; le maillage affiché en a %{mesh}

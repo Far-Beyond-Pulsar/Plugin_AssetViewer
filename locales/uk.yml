@@ -65,3 +65,19 @@ AssetViewer.Mode.Normals: "Нормалі"
 AssetViewer.Mode.Uv1: "UV 1"
 AssetViewer.Mode.Uv2: "UV 2"
 AssetViewer.Mode.Density: "Щільність"
+AssetViewer.Bad: Погано
+AssetViewer.Good: Добре
+AssetViewer.ComputingDensity: Обчислення щільності сітки...
+AssetViewer.Viewport: Вікно перегляду
+AssetViewer.Properties: Властивості
+AssetViewer.CompilingGraphMaterials: Компіляція матеріалів графа…
+AssetViewer.LoadingAsset: Завантаження ресурсу…
+AssetViewer.MaterialSlot: Слот матеріалу %{number}
+AssetViewer.CouldNotReadNativeMesh: Не вдалося прочитати рідну сітку %{path}
+AssetViewer.CouldNotRead: "Не вдалося прочитати %{path}: %{error}"
+AssetViewer.FileEmpty: "%{path} порожній"
+AssetViewer.NotAValidMesh: "%{path} не є коректною сіткою Pulsar"
+AssetViewer.CouldNotLoadMesh: "Не вдалося завантажити сітку %{path}: %{error}"
+AssetViewer.CouldNotLoad: "Не вдалося завантажити %{path}: %{error}"
+AssetViewer.NoTrianglesToMeasure: У сітці немає індексованих трикутників для вимірювання
+AssetViewer.DensityVertexMismatch: Дані щільності мають %{data} вершин, а показана сітка — %{mesh}
