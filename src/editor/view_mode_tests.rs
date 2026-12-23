@@ -122,6 +122,7 @@ fn render_mode(mode: u32) -> [u8; 4] {
         format: wgpu::TextureFormat::Rgba8Unorm,
         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     });
     queue.write_texture(
         grid.as_image_copy(),
@@ -188,6 +189,7 @@ fn render_mode(mode: u32) -> [u8; 4] {
             format,
             usage,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         })
     };
     let color = texture(
