@@ -65,3 +65,19 @@ AssetViewer.Mode.Normals: "المتجهات العمودية"
 AssetViewer.Mode.Uv1: "UV 1"
 AssetViewer.Mode.Uv2: "UV 2"
 AssetViewer.Mode.Density: "الكثافة"
+AssetViewer.Bad: سيئ
+AssetViewer.Good: جيد
+AssetViewer.ComputingDensity: جارٍ حساب كثافة المجسم...
+AssetViewer.Viewport: منفذ العرض
+AssetViewer.Properties: الخصائص
+AssetViewer.CompilingGraphMaterials: جارٍ تجميع مواد الرسم البياني…
+AssetViewer.LoadingAsset: جارٍ تحميل الأصل…
+AssetViewer.MaterialSlot: خانة المادة %{number}
+AssetViewer.CouldNotReadNativeMesh: تعذرت قراءة المجسم الأصلي %{path}
+AssetViewer.CouldNotRead: "تعذرت قراءة %{path}: %{error}"
+AssetViewer.FileEmpty: "%{path} فارغ"
+AssetViewer.NotAValidMesh: "%{path} ليس مجسم Pulsar صالحًا"
+AssetViewer.CouldNotLoadMesh: "تعذر تحميل المجسم %{path}: %{error}"
+AssetViewer.CouldNotLoad: "تعذر تحميل %{path}: %{error}"
+AssetViewer.NoTrianglesToMeasure: لا يحتوي المجسم على مثلثات مفهرسة لقياسها
+AssetViewer.DensityVertexMismatch: تحتوي بيانات الكثافة على %{data} رأسًا، والمجسم المعروض على %{mesh}

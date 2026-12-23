@@ -65,3 +65,19 @@ AssetViewer.Mode.Normals: "Normalen"
 AssetViewer.Mode.Uv1: "UV 1"
 AssetViewer.Mode.Uv2: "UV 2"
 AssetViewer.Mode.Density: "Dichte"
+AssetViewer.Bad: Schlecht
+AssetViewer.Good: Gut
+AssetViewer.ComputingDensity: Dichte des Meshes wird berechnet...
+AssetViewer.Viewport: Viewport
+AssetViewer.Properties: Eigenschaften
+AssetViewer.CompilingGraphMaterials: Graph-Materialien werden kompiliert…
+AssetViewer.LoadingAsset: Asset wird geladen…
+AssetViewer.MaterialSlot: Material-Slot %{number}
+AssetViewer.CouldNotReadNativeMesh: Natives Mesh %{path} konnte nicht gelesen werden
+AssetViewer.CouldNotRead: "%{path} konnte nicht gelesen werden: %{error}"
+AssetViewer.FileEmpty: "%{path} ist leer"
+AssetViewer.NotAValidMesh: "%{path} ist kein gültiges Pulsar-Mesh"
+AssetViewer.CouldNotLoadMesh: "Mesh %{path} konnte nicht geladen werden: %{error}"
+AssetViewer.CouldNotLoad: "%{path} konnte nicht geladen werden: %{error}"
+AssetViewer.NoTrianglesToMeasure: Das Mesh hat keine indizierten Dreiecke zum Messen
+AssetViewer.DensityVertexMismatch: Die Dichtedaten haben %{data} Vertices, das angezeigte Mesh hat %{mesh}

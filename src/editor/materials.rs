@@ -73,8 +73,10 @@ impl AssetViewerPanel {
             let result = cx
                 .background_executor()
                 .spawn(async move {
-                    meshes_component::mesh_files::load_mesh_asset_upload(&path)
-                        .ok_or_else(|| format!("Could not read native mesh {}", path.display()))
+                    meshes_component::mesh_files::load_mesh_asset_upload(&path).ok_or_else(|| {
+                        rust_i18n::t!("AssetViewer.CouldNotReadNativeMesh", path = path.display())
+                            .to_string()
+                    })
                 })
                 .await;
             let _ = cx.update_window(window_handle, |_, window, cx| {
@@ -141,7 +143,7 @@ impl AssetViewerPanel {
             ));
             rows.push(MaterialSlotRow {
                 name: if slot.name.is_empty() {
-                    format!("Material Slot {}", index + 1)
+                    rust_i18n::t!("AssetViewer.MaterialSlot", number = index + 1).to_string()
                 } else {
                     slot.name.clone()
                 },
@@ -455,21 +457,26 @@ pub fn settings_section(cx: &App, panel: &Entity<AssetViewerPanel>) -> Option<An
         None => t!("AssetViewer.VgFallbackErrorProject").to_string(),
         Some(error) => format!("{:.2} %", error * 100.0),
     };
-    let step = |id: &'static str, label: &'static str, delta: isize, panel: Entity<AssetViewerPanel>| {
-        Button::new(id)
-            .label(label)
-            .small()
-            .ghost()
-            .on_click(move |_, _, cx| {
-                panel.update(cx, |panel, cx| panel.step_fallback_error(delta, cx));
-            })
-    };
+    let step =
+        |id: &'static str, label: &'static str, delta: isize, panel: Entity<AssetViewerPanel>| {
+            Button::new(id)
+                .label(label)
+                .small()
+                .ghost()
+                .on_click(move |_, _, cx| {
+                    panel.update(cx, |panel, cx| panel.step_fallback_error(delta, cx));
+                })
+        };
     let fallback_row = h_flex()
         .w_full()
         .justify_between()
         .items_center()
         .gap_2()
-        .child(div().text_xs().child(t!("AssetViewer.VgFallbackError").to_string()))
+        .child(
+            div()
+                .text_xs()
+                .child(t!("AssetViewer.VgFallbackError").to_string()),
+        )
         .child(
             h_flex()
                 .items_center()

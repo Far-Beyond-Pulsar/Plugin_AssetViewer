@@ -65,3 +65,19 @@ AssetViewer.Mode.Normals: "노멀"
 AssetViewer.Mode.Uv1: "UV 1"
 AssetViewer.Mode.Uv2: "UV 2"
 AssetViewer.Mode.Density: "밀도"
+AssetViewer.Bad: 나쁨
+AssetViewer.Good: 좋음
+AssetViewer.ComputingDensity: 메시 밀도 계산 중...
+AssetViewer.Viewport: 뷰포트
+AssetViewer.Properties: 속성
+AssetViewer.CompilingGraphMaterials: 그래프 머티리얼 컴파일 중…
+AssetViewer.LoadingAsset: 에셋 불러오는 중…
+AssetViewer.MaterialSlot: 머티리얼 슬롯 %{number}
+AssetViewer.CouldNotReadNativeMesh: 네이티브 메시 %{path}을(를) 읽을 수 없습니다
+AssetViewer.CouldNotRead: "%{path}을(를) 읽을 수 없습니다: %{error}"
+AssetViewer.FileEmpty: "%{path}이(가) 비어 있습니다"
+AssetViewer.NotAValidMesh: "%{path}은(는) 올바른 Pulsar 메시가 아닙니다"
+AssetViewer.CouldNotLoadMesh: "메시 %{path}을(를) 불러올 수 없습니다: %{error}"
+AssetViewer.CouldNotLoad: "%{path}을(를) 불러올 수 없습니다: %{error}"
+AssetViewer.NoTrianglesToMeasure: 메시에 측정할 인덱스 삼각형이 없습니다
+AssetViewer.DensityVertexMismatch: 밀도 데이터의 버텍스는 %{data}개, 표시된 메시의 버텍스는 %{mesh}개입니다

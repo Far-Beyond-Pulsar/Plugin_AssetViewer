@@ -482,9 +482,16 @@ pub(crate) fn linked_native_asset(path: &std::path::Path) -> Option<std::path::P
 /// Why `path` did not decode as a native mesh.
 fn native_mesh_error(path: &std::path::Path) -> String {
     match engine_fs::virtual_fs::metadata(path) {
-        Err(error) => format!("Could not read {}: {error}", path.display()),
-        Ok(meta) if meta.size == 0 => format!("{} is empty", path.display()),
-        Ok(_) => format!("{} is not a valid Pulsar mesh", path.display()),
+        Err(error) => t!(
+            "AssetViewer.CouldNotRead",
+            path = path.display(),
+            error = error
+        )
+        .to_string(),
+        Ok(meta) if meta.size == 0 => {
+            t!("AssetViewer.FileEmpty", path = path.display()).to_string()
+        }
+        Ok(_) => t!("AssetViewer.NotAValidMesh", path = path.display()).to_string(),
     }
 }
 
@@ -517,9 +524,14 @@ pub(crate) fn load_vertex_density(
     } else {
         let mut registry = solid_rs::registry::Registry::new();
         registry.register_loader(solid_fbx::FbxLoader);
-        let scene = registry
-            .load_file(path)
-            .map_err(|error| format!("Could not load mesh {}: {error}", path.display()))?;
+        let scene = registry.load_file(path).map_err(|error| {
+            t!(
+                "AssetViewer.CouldNotLoadMesh",
+                path = path.display(),
+                error = error
+            )
+            .to_string()
+        })?;
         progress.store(75, Ordering::Relaxed);
 
         // Match the viewer's FBX path: transform mesh vertices by their node
@@ -594,7 +606,7 @@ pub(crate) fn load_vertex_density(
     };
 
     if positions.is_empty() || indices.len() < 3 {
-        return Err("Mesh has no indexed triangles to measure".into());
+        return Err(t!("AssetViewer.NoTrianglesToMeasure").to_string());
     }
     if cancelled.load(Ordering::Relaxed) {
         return Err("cancelled".into());
@@ -728,7 +740,11 @@ pub(crate) fn prepare_mesh(
 
     let solid_scene = match registry.load_file(path) {
         Ok(s) => s,
-        Err(e) => return Err(format!("Could not load {}: {e}", path.display())),
+        Err(e) => {
+            return Err(
+                t!("AssetViewer.CouldNotLoad", path = path.display(), error = e).to_string(),
+            )
+        }
     };
 
     // Walk the node DAG to get the world-space transform for each mesh.
@@ -1187,11 +1203,14 @@ impl AssetViewerPanel {
             return;
         };
         if values.len() != self.mesh_vertex_count as usize {
-            self.density_error = Some(format!(
-                "Density data has {} vertices; the displayed mesh has {}",
-                values.len(),
-                self.mesh_vertex_count
-            ));
+            self.density_error = Some(
+                t!(
+                    "AssetViewer.DensityVertexMismatch",
+                    data = values.len(),
+                    mesh = self.mesh_vertex_count
+                )
+                .to_string(),
+            );
             self.density_values = None;
             return;
         }
@@ -2665,7 +2684,7 @@ impl Render for AssetViewerPanel {
                             .flex()
                             .items_center()
                             .justify_center()
-                            .child("Initializing..."),
+                            .child(t!("AssetViewer.Initializing").to_string()),
                     )
                 }
             }))

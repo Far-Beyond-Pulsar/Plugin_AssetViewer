@@ -41,7 +41,11 @@ impl Panel for AssetPropertiesPanel {
         h_flex()
             .gap_2()
             .items_center()
-            .child(div().text_sm().child("Properties"))
+            .child(
+                div()
+                    .text_sm()
+                    .child(t!("AssetViewer.Properties").to_string()),
+            )
             .into_any_element()
     }
 
@@ -61,7 +65,7 @@ impl Render for AssetPropertiesPanel {
                 .flex()
                 .items_center()
                 .justify_center()
-                .child("Editor closed")
+                .child(t!("AssetViewer.EditorClosed").to_string())
                 .into_any_element();
         };
 

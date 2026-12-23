@@ -65,3 +65,19 @@ AssetViewer.Mode.Normals: "法線"
 AssetViewer.Mode.Uv1: "UV 1"
 AssetViewer.Mode.Uv2: "UV 2"
 AssetViewer.Mode.Density: "密度"
+AssetViewer.Bad: 悪い
+AssetViewer.Good: 良い
+AssetViewer.ComputingDensity: メッシュの密度を計算中...
+AssetViewer.Viewport: ビューポート
+AssetViewer.Properties: プロパティ
+AssetViewer.CompilingGraphMaterials: グラフマテリアルをコンパイル中…
+AssetViewer.LoadingAsset: アセットを読み込み中…
+AssetViewer.MaterialSlot: マテリアルスロット %{number}
+AssetViewer.CouldNotReadNativeMesh: ネイティブメッシュ %{path} を読み込めませんでした
+AssetViewer.CouldNotRead: "%{path} を読み込めませんでした: %{error}"
+AssetViewer.FileEmpty: "%{path} は空です"
+AssetViewer.NotAValidMesh: "%{path} は有効な Pulsar メッシュではありません"
+AssetViewer.CouldNotLoadMesh: "メッシュ %{path} を読み込めませんでした: %{error}"
+AssetViewer.CouldNotLoad: "%{path} を読み込めませんでした: %{error}"
+AssetViewer.NoTrianglesToMeasure: メッシュに測定できるインデックス付き三角形がありません
+AssetViewer.DensityVertexMismatch: 密度データの頂点数は %{data} ですが、表示中のメッシュは %{mesh} です
