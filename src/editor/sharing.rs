@@ -42,8 +42,16 @@ impl SharedModel for AssetViewerPanel {
             return;
         };
         let mut recolour = false;
-        for slot in model.get("slots").and_then(Value::as_array).into_iter().flatten() {
-            let index = slot.get("id").and_then(Value::as_str).and_then(|id| id.parse::<usize>().ok());
+        for slot in model
+            .get("slots")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            let index = slot
+                .get("id")
+                .and_then(Value::as_str)
+                .and_then(|id| id.parse::<usize>().ok());
             let material = slot.get("material").and_then(Value::as_str);
             let (Some(index), Some(material)) = (index, material) else {
                 continue;
