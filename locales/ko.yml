@@ -1,7 +1,7 @@
 # Asset Viewer translations - ko
 
 AssetViewer.Title: 에셋 뷰어
-AssetViewer.DisplayName: FBX/PNG 에셋 뷰어
+"FBX/PNG Asset Viewer": FBX/PNG 에셋 뷰어
 AssetViewer.FBXModel: FBX 모델
 AssetViewer.PNGImage: PNG 이미지
 AssetViewer.Adjust: 조정
@@ -29,7 +29,7 @@ AssetViewer.EditorUnavailable: 편집기 사용 불가
 AssetViewer.NoImageLoaded: 로드된 이미지 없음
 AssetViewer.NoSavePath: 저장 경로 없음
 AssetViewer.FailedCreateImage: 이미지를 만들지 못했습니다
-AssetViewer.Team: Pulsar 팀
+"Pulsar Team": Pulsar 팀
 
 AssetViewer.Undo: 실행 취소
 AssetViewer.Redo: 다시 실행
@@ -81,3 +81,16 @@ AssetViewer.CouldNotLoadMesh: "메시 %{path}을(를) 불러올 수 없습니다
 AssetViewer.CouldNotLoad: "%{path}을(를) 불러올 수 없습니다: %{error}"
 AssetViewer.NoTrianglesToMeasure: 메시에 측정할 인덱스 삼각형이 없습니다
 AssetViewer.DensityVertexMismatch: 밀도 데이터의 버텍스는 %{data}개, 표시된 메시의 버텍스는 %{mesh}개입니다
+AssetViewer.Phase.ParseMesh: "메시를 읽고 분석하는 중"
+AssetViewer.Phase.ReadSources: "소스를 읽는 중"
+AssetViewer.Phase.Packing: "패킹 중"
+AssetViewer.Phase.Writing: "쓰는 중"
+AssetViewer.Phase.ReadTexture: "텍스처를 읽는 중"
+AssetViewer.Phase.Encoding: "인코딩 중"
+AssetViewer.Pack.NoSource: "선택된 소스 텍스처가 없습니다"
+AssetViewer.Task.PackPreview: "패킹 미리보기"
+AssetViewer.Error.NoMeshFile: "열려 있는 메시 파일이 없습니다"
+AssetViewer.Error.NoImage: "불러온 이미지가 없습니다"
+AssetViewer.Error.NoSavePath: "저장 경로가 없습니다"
+AssetViewer.Error.CreateImage: "이미지를 만들지 못했습니다"
+"View FBX 3D models and PNG images": "FBX 3D 모델과 PNG 이미지 보기"

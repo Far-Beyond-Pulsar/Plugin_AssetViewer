@@ -1,7 +1,6 @@
 # Asset Viewer 翻訳 - ja
 
 AssetViewer.Title: アセットビューア
-AssetViewer.DisplayName: FBX/PNG アセットビューア
 AssetViewer.FBXModel: FBX モデル
 AssetViewer.PNGImage: PNG 画像
 AssetViewer.Adjust: 調整
@@ -29,7 +28,6 @@ AssetViewer.EditorUnavailable: エディタを利用できません
 AssetViewer.NoImageLoaded: 画像が読み込まれていません
 AssetViewer.NoSavePath: 保存先がありません
 AssetViewer.FailedCreateImage: 画像の作成に失敗しました
-AssetViewer.Team: Pulsar チーム
 
 AssetViewer.Undo: 元に戻す
 AssetViewer.Redo: やり直す
@@ -81,3 +79,79 @@ AssetViewer.CouldNotLoadMesh: "メッシュ %{path} を読み込めませんで�
 AssetViewer.CouldNotLoad: "%{path} を読み込めませんでした: %{error}"
 AssetViewer.NoTrianglesToMeasure: メッシュに測定できるインデックス付き三角形がありません
 AssetViewer.DensityVertexMismatch: 密度データの頂点数は %{data} ですが、表示中のメッシュは %{mesh} です
+AssetViewer.Phase.ParseMesh: "メッシュを読み込んで解析中"
+AssetViewer.Phase.ReadSources: "ソースを読み込み中"
+AssetViewer.Phase.Packing: "パック中"
+AssetViewer.Phase.Writing: "書き込み中"
+AssetViewer.Phase.ReadTexture: "テクスチャを読み込み中"
+AssetViewer.Phase.Encoding: "エンコード中"
+AssetViewer.Pack.NoSource: "ソーステクスチャが選択されていません"
+AssetViewer.Task.PackPreview: "パックのプレビュー"
+AssetViewer.Error.NoMeshFile: "メッシュファイルが開かれていません"
+AssetViewer.Error.NoImage: "画像が読み込まれていません"
+AssetViewer.Error.NoSavePath: "保存先がありません"
+AssetViewer.Error.CreateImage: "画像を作成できませんでした"
+
+AssetViewer.NativeMesh: "ネイティブメッシュ"
+AssetViewer.DefaultMaterials: "デフォルトマテリアル"
+AssetViewer.ApplyToAllSlots: "すべてのスロットに適用"
+AssetViewer.MaterialsHint: "コンポーネントがスロットを上書きしない限り、配置されたメッシュはこれらを使用します。"
+AssetViewer.NoMaterial: "インポートされたマテリアル"
+AssetViewer.MeshSettings: "メッシュ設定"
+AssetViewer.VirtualGeometry: "仮想ジオメトリ"
+AssetViewer.VirtualGeometryHint: "これ以降に配置するメッシュはこの設定で始まります。配置した各メッシュで変更できます。"
+AssetViewer.VgFallbackError: "フォールバック誤差"
+AssetViewer.VgFallbackErrorProject: "プロジェクトのデフォルト"
+AssetViewer.VgFallbackErrorHint: "仮想ジオメトリのフォールバックがサーフェスから離れてよい距離（メッシュ半径に対する割合）。クラスターページ以外に VRAM に残るのはフォールバックのみで、ページの準備ができるまでと、影やレイの描画に使われます。配置されたメッシュはこの値に従います。"
+AssetViewer.Mode.WorldNormals: "ワールド法線"
+AssetViewer.Mode.Tangents: "接線"
+AssetViewer.Mode.Bitangents: "従接線"
+AssetViewer.Mode.NormalLines: "法線ライン"
+AssetViewer.Mode.TangentLines: "接線ライン"
+AssetViewer.Mode.BitangentLines: "従接線ライン"
+AssetViewer.Mode.LineLength: "ラインの長さ"
+AssetViewer.Mode.UvLayout: "UV レイアウト"
+AssetViewer.Channel.Section: "チャンネル"
+AssetViewer.Channel.All: "すべて"
+AssetViewer.Channel.Hint: "クリックでこのチャンネルのみ表示、Shift+クリックでチャンネルを組み合わせ"
+AssetViewer.Channel.SavedFile: "分割とパックは保存済みのファイルを使います。先に編集内容を保存してください。"
+AssetViewer.Split.Button: "ファイルに分割"
+AssetViewer.Split.Done: "%{files} を書き出しました。"
+AssetViewer.Split.Exists: "次のファイルは既に存在します: %{files}"
+AssetViewer.Split.Replace: "置き換える"
+AssetViewer.Split.Cancel: "キャンセル"
+AssetViewer.Pack.Open: "チャンネルをパック"
+AssetViewer.Pack.Presets: "プリセット"
+AssetViewer.Pack.Choose: "テクスチャを選択"
+AssetViewer.Pack.ThisTexture: "このテクスチャ"
+AssetViewer.Pack.NoTexture: "テクスチャなし"
+AssetViewer.Pack.Value: "値"
+AssetViewer.Pack.Invert: "反転"
+AssetViewer.Pack.Colour: "赤・緑・青はカラー"
+AssetViewer.Pack.ColourHint: "カラー (sRGB) 出力の場合はオン、ラフネスなどのデータの場合はオフにします。サイズの異なるテクスチャのリサイズ方法のみが変わります。"
+AssetViewer.Pack.Save: "新しいテクスチャとして保存"
+AssetViewer.Pack.Close: "閉じる"
+AssetViewer.Pack.Done: "%{file} を書き出しました。"
+AssetViewer.Pack.Resampled: "サイズの異なるテクスチャは %{width} x %{height} にリサイズされます。"
+AssetViewer.Pack.Stretched: "形状の異なるテクスチャは引き伸ばされます。"
+AssetViewer.Pack.EightBit: "チャンネルあたり 8 ビットを超えるソースは 8 ビットで書き出されます。"
+AssetViewer.Pack.NoCloud: "クラウドプロジェクトではパックしたテクスチャを保存できません。"
+AssetViewer.Preset.Custom: "カスタム"
+AssetViewer.Preset.OcclusionRoughnessMetalness: "オクルージョン、ラフネス、メタルネス"
+AssetViewer.Preset.MetalnessOcclusionDetailSmoothness: "メタルネス、オクルージョン、ディテール、スムースネス"
+AssetViewer.Preset.ColourOpacity: "不透明度付きカラー"
+AssetViewer.Preset.FlipNormalGreen: "法線マップ: 緑を反転"
+AssetViewer.Slot.Red: "赤"
+AssetViewer.Slot.Green: "緑"
+AssetViewer.Slot.Blue: "青"
+AssetViewer.Slot.Alpha: "アルファ"
+AssetViewer.Slot.Occlusion: "オクルージョン"
+AssetViewer.Slot.Roughness: "ラフネス"
+AssetViewer.Slot.Metalness: "メタルネス"
+AssetViewer.Slot.Detail: "ディテールマスク"
+AssetViewer.Slot.Smoothness: "スムースネス"
+AssetViewer.Slot.Opacity: "不透明度"
+"Asset Viewer": "アセットビューア"
+"FBX/PNG Asset Viewer": "FBX/PNG アセットビューア"
+"Pulsar Team": "Pulsar チーム"
+"View FBX 3D models and PNG images": "FBX 3D モデルと PNG 画像を表示"

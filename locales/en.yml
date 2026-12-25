@@ -1,7 +1,6 @@
 # Asset Viewer translations - en
 
 AssetViewer.Title: Asset Viewer
-AssetViewer.DisplayName: FBX/PNG Asset Viewer
 AssetViewer.FBXModel: FBX Model
 AssetViewer.PNGImage: PNG Image
 AssetViewer.Adjust: Adjust
@@ -29,7 +28,6 @@ AssetViewer.EditorUnavailable: Editor not available
 AssetViewer.NoImageLoaded: No image loaded
 AssetViewer.NoSavePath: No save path
 AssetViewer.FailedCreateImage: Failed to create image
-AssetViewer.Team: Pulsar Team
 
 AssetViewer.Undo: Undo
 AssetViewer.Redo: Redo
@@ -142,3 +140,19 @@ AssetViewer.CouldNotLoadMesh: "Could not load mesh %{path}: %{error}"
 AssetViewer.CouldNotLoad: "Could not load %{path}: %{error}"
 AssetViewer.NoTrianglesToMeasure: Mesh has no indexed triangles to measure
 AssetViewer.DensityVertexMismatch: Density data has %{data} vertices; the displayed mesh has %{mesh}
+AssetViewer.Phase.ParseMesh: "Reading and parsing the mesh"
+AssetViewer.Phase.ReadSources: "Reading the sources"
+AssetViewer.Phase.Packing: "Packing"
+AssetViewer.Phase.Writing: "Writing"
+AssetViewer.Phase.ReadTexture: "Reading the texture"
+AssetViewer.Phase.Encoding: "Encoding"
+AssetViewer.Pack.NoSource: "no source texture is chosen"
+AssetViewer.Task.PackPreview: "Pack preview"
+AssetViewer.Error.NoMeshFile: "No mesh file is open"
+AssetViewer.Error.NoImage: "No image loaded"
+AssetViewer.Error.NoSavePath: "No save path"
+AssetViewer.Error.CreateImage: "Failed to create image"
+"Asset Viewer": "Asset Viewer"
+"FBX/PNG Asset Viewer": "FBX/PNG Asset Viewer"
+"Pulsar Team": "Pulsar Team"
+"View FBX 3D models and PNG images": "View FBX 3D models and PNG images"

@@ -17,9 +17,9 @@ impl EditorPlugin for AssetViewerPlugin {
     fn metadata(&self) -> PluginMetadata {
         PluginMetadata {
             id: PluginId::new("com.pulsar.asset-viewer"),
-            name: t!("AssetViewer.DisplayName").to_string().into(),
+            name: "FBX/PNG Asset Viewer".into(),
             version: "0.1.0".into(),
-            author: t!("AssetViewer.Team").to_string().into(),
+            author: "Pulsar Team".into(),
             description: "View FBX 3D models and PNG images".into(),
         }
     }
@@ -183,6 +183,8 @@ pulsar_plugins::installed!("pulsar-plugin.toml", build);
 /// feature).
 #[cfg_attr(not(feature = "builtin"), allow(unused_variables))]
 pub fn build(p: &mut pulsar_plugins::PluginBuilder) {
+    // Text registered in English, translated where shown (`locales/`).
+    pulsar_plugins::translations!(p);
     // The icon the editor shows beside this plugin (Extensions window).
     p.add(pulsar_plugins::PluginIcon {
         origin: p.origin(),

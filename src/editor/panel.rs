@@ -247,7 +247,7 @@ impl AssetViewerPanel {
         self.density_error = None;
         let Some(path) = self.current_path.clone() else {
             self.density_progress = None;
-            self.density_error = Some("No mesh file is open".into());
+            self.density_error = Some(rust_i18n::t!("AssetViewer.Error.NoMeshFile").into_owned());
             return;
         };
         let job_id = self.density_job_id.wrapping_add(1);
@@ -316,11 +316,14 @@ impl AssetViewerPanel {
 
     pub fn save_image(&mut self) -> Result<(), String> {
         let Some((w, h, ref pixels)) = self.image_data else {
-            return Err("No image loaded".into());
+            return Err(rust_i18n::t!("AssetViewer.Error.NoImage").into_owned());
         };
-        let path = self.save_path.as_ref().ok_or("No save path")?;
-        let img =
-            image::RgbaImage::from_raw(w, h, pixels.clone()).ok_or("Failed to create image")?;
+        let path = self
+            .save_path
+            .as_ref()
+            .ok_or_else(|| rust_i18n::t!("AssetViewer.Error.NoSavePath").into_owned())?;
+        let img = image::RgbaImage::from_raw(w, h, pixels.clone())
+            .ok_or_else(|| rust_i18n::t!("AssetViewer.Error.CreateImage").into_owned())?;
         // Through the engine filesystem, so a shared session can refuse the
         // write or send it to the others.
         let failed = |e: &dyn std::fmt::Display| format!("Save failed: {e}");

@@ -1,7 +1,7 @@
 # Asset Viewer translations - fr-CA
 
 AssetViewer.Title: Visionneuse de ressources
-AssetViewer.DisplayName: Visionneuse de ressources FBX/PNG
+"FBX/PNG Asset Viewer": Visionneuse de ressources FBX/PNG
 AssetViewer.FBXModel: Modèle FBX
 AssetViewer.PNGImage: Image PNG
 AssetViewer.Adjust: Ajuster
@@ -29,7 +29,7 @@ AssetViewer.EditorUnavailable: Éditeur non disponible
 AssetViewer.NoImageLoaded: Aucune image chargée
 AssetViewer.NoSavePath: Aucun chemin de sauvegarde
 AssetViewer.FailedCreateImage: Échec de la création de l'image
-AssetViewer.Team: Équipe Pulsar
+"Pulsar Team": Équipe Pulsar
 
 AssetViewer.Undo: Annuler
 AssetViewer.Redo: Rétablir
@@ -81,3 +81,16 @@ AssetViewer.CouldNotLoadMesh: "Impossible de charger le maillage %{path} : %{err
 AssetViewer.CouldNotLoad: "Impossible de charger %{path} : %{error}"
 AssetViewer.NoTrianglesToMeasure: Le maillage n’a aucun triangle indexé à mesurer
 AssetViewer.DensityVertexMismatch: Les données de densité ont %{data} sommets ; le maillage affiché en a %{mesh}
+AssetViewer.Phase.ParseMesh: "Lecture et analyse du maillage"
+AssetViewer.Phase.ReadSources: "Lecture des sources"
+AssetViewer.Phase.Packing: "Assemblage"
+AssetViewer.Phase.Writing: "Écriture"
+AssetViewer.Phase.ReadTexture: "Lecture de la texture"
+AssetViewer.Phase.Encoding: "Encodage"
+AssetViewer.Pack.NoSource: "aucune texture source n'est choisie"
+AssetViewer.Task.PackPreview: "Aperçu de l'assemblage"
+AssetViewer.Error.NoMeshFile: "Aucun fichier de maillage n'est ouvert"
+AssetViewer.Error.NoImage: "Aucune image chargée"
+AssetViewer.Error.NoSavePath: "Aucun chemin d'enregistrement"
+AssetViewer.Error.CreateImage: "Impossible de créer l'image"
+"View FBX 3D models and PNG images": "Afficher des modèles 3D FBX et des images PNG"

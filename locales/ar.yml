@@ -1,7 +1,7 @@
 # Asset Viewer translations - ar
 
 AssetViewer.Title: عارض الأصول
-AssetViewer.DisplayName: عارض أصول FBX/PNG
+"FBX/PNG Asset Viewer": عارض أصول FBX/PNG
 AssetViewer.FBXModel: نموذج FBX
 AssetViewer.PNGImage: صورة PNG
 AssetViewer.Adjust: ضبط
@@ -29,7 +29,7 @@ AssetViewer.EditorUnavailable: المحرر غير متاح
 AssetViewer.NoImageLoaded: لا توجد صورة محمّلة
 AssetViewer.NoSavePath: لا يوجد مسار للحفظ
 AssetViewer.FailedCreateImage: تعذّر إنشاء الصورة
-AssetViewer.Team: فريق Pulsar
+"Pulsar Team": فريق Pulsar
 
 AssetViewer.Undo: تراجع
 AssetViewer.Redo: إعادة
@@ -81,3 +81,16 @@ AssetViewer.CouldNotLoadMesh: "تعذر تحميل المجسم %{path}: %{error
 AssetViewer.CouldNotLoad: "تعذر تحميل %{path}: %{error}"
 AssetViewer.NoTrianglesToMeasure: لا يحتوي المجسم على مثلثات مفهرسة لقياسها
 AssetViewer.DensityVertexMismatch: تحتوي بيانات الكثافة على %{data} رأسًا، والمجسم المعروض على %{mesh}
+AssetViewer.Phase.ParseMesh: "جارٍ قراءة المجسم وتحليله"
+AssetViewer.Phase.ReadSources: "جارٍ قراءة المصادر"
+AssetViewer.Phase.Packing: "جارٍ التجميع"
+AssetViewer.Phase.Writing: "جارٍ الكتابة"
+AssetViewer.Phase.ReadTexture: "جارٍ قراءة الخامة"
+AssetViewer.Phase.Encoding: "جارٍ الترميز"
+AssetViewer.Pack.NoSource: "لم يتم اختيار أي خامة مصدر"
+AssetViewer.Task.PackPreview: "معاينة التجميع"
+AssetViewer.Error.NoMeshFile: "لا يوجد ملف مجسم مفتوح"
+AssetViewer.Error.NoImage: "لم يتم تحميل أي صورة"
+AssetViewer.Error.NoSavePath: "لا يوجد مسار للحفظ"
+AssetViewer.Error.CreateImage: "تعذر إنشاء الصورة"
+"View FBX 3D models and PNG images": "عرض نماذج FBX ثلاثية الأبعاد وصور PNG"
