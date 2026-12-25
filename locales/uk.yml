@@ -1,7 +1,7 @@
 # Asset Viewer translations - uk
 
 AssetViewer.Title: "Переглядач ресурсів"
-AssetViewer.DisplayName: "Переглядач ресурсів FBX/PNG"
+"FBX/PNG Asset Viewer": "Переглядач ресурсів FBX/PNG"
 AssetViewer.FBXModel: "Модель FBX"
 AssetViewer.PNGImage: "Зображення PNG"
 AssetViewer.Adjust: "Налаштувати"
@@ -29,7 +29,7 @@ AssetViewer.EditorUnavailable: "Редактор недоступний"
 AssetViewer.NoImageLoaded: "Не завантажено зображення"
 AssetViewer.NoSavePath: "Немає шляху збереження"
 AssetViewer.FailedCreateImage: "Не вдалося створити зображення"
-AssetViewer.Team: "Команда Pulsar"
+"Pulsar Team": "Команда Pulsar"
 
 AssetViewer.Undo: "Скасувати"
 AssetViewer.Redo: "Повторити"
@@ -81,3 +81,16 @@ AssetViewer.CouldNotLoadMesh: "Не вдалося завантажити сіт
 AssetViewer.CouldNotLoad: "Не вдалося завантажити %{path}: %{error}"
 AssetViewer.NoTrianglesToMeasure: У сітці немає індексованих трикутників для вимірювання
 AssetViewer.DensityVertexMismatch: Дані щільності мають %{data} вершин, а показана сітка — %{mesh}
+AssetViewer.Phase.ParseMesh: "Читання та розбір сітки"
+AssetViewer.Phase.ReadSources: "Читання джерел"
+AssetViewer.Phase.Packing: "Пакування"
+AssetViewer.Phase.Writing: "Запис"
+AssetViewer.Phase.ReadTexture: "Читання текстури"
+AssetViewer.Phase.Encoding: "Кодування"
+AssetViewer.Pack.NoSource: "не вибрано жодної вихідної текстури"
+AssetViewer.Task.PackPreview: "Попередній перегляд пакування"
+AssetViewer.Error.NoMeshFile: "Не відкрито жодного файлу сітки"
+AssetViewer.Error.NoImage: "Зображення не завантажено"
+AssetViewer.Error.NoSavePath: "Немає шляху для збереження"
+AssetViewer.Error.CreateImage: "Не вдалося створити зображення"
+"View FBX 3D models and PNG images": "Перегляд 3D-моделей FBX і зображень PNG"

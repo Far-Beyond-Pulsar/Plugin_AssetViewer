@@ -1669,7 +1669,7 @@ impl AssetViewerPanel {
         self.mesh_load = Some(cx.in_task(
             TaskDescription::new(format!("Load mesh: {name}"), "assets", TaskDuration::Short),
             move |ctx| {
-                ctx.set_phase("Reading and parsing the mesh");
+                ctx.set_phase(t!("AssetViewer.Phase.ParseMesh").into_owned());
                 prepare_mesh(&path, asset)
             },
             |panel, result, cx| {

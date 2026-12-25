@@ -1,7 +1,6 @@
 # Asset Viewer translations - fr
 
 AssetViewer.Title: Visionneuse d'assets
-AssetViewer.DisplayName: Visionneuse d'assets FBX/PNG
 AssetViewer.FBXModel: Modèle FBX
 AssetViewer.PNGImage: Image PNG
 AssetViewer.Adjust: Ajuster
@@ -29,7 +28,6 @@ AssetViewer.EditorUnavailable: Éditeur indisponible
 AssetViewer.NoImageLoaded: Aucune image chargée
 AssetViewer.NoSavePath: Aucun chemin d'enregistrement
 AssetViewer.FailedCreateImage: Échec de la création de l'image
-AssetViewer.Team: Équipe Pulsar
 
 AssetViewer.Undo: Annuler
 AssetViewer.Redo: Rétablir
@@ -81,3 +79,79 @@ AssetViewer.CouldNotLoadMesh: "Impossible de charger le maillage %{path} : %{err
 AssetViewer.CouldNotLoad: "Impossible de charger %{path} : %{error}"
 AssetViewer.NoTrianglesToMeasure: Le maillage n’a aucun triangle indexé à mesurer
 AssetViewer.DensityVertexMismatch: Les données de densité ont %{data} sommets ; le maillage affiché en a %{mesh}
+AssetViewer.Phase.ParseMesh: "Lecture et analyse du maillage"
+AssetViewer.Phase.ReadSources: "Lecture des sources"
+AssetViewer.Phase.Packing: "Assemblage"
+AssetViewer.Phase.Writing: "Écriture"
+AssetViewer.Phase.ReadTexture: "Lecture de la texture"
+AssetViewer.Phase.Encoding: "Encodage"
+AssetViewer.Pack.NoSource: "aucune texture source n'est choisie"
+AssetViewer.Task.PackPreview: "Aperçu de l'assemblage"
+AssetViewer.Error.NoMeshFile: "Aucun fichier de maillage n'est ouvert"
+AssetViewer.Error.NoImage: "Aucune image chargée"
+AssetViewer.Error.NoSavePath: "Aucun chemin d'enregistrement"
+AssetViewer.Error.CreateImage: "Impossible de créer l'image"
+
+AssetViewer.NativeMesh: "Maillage natif"
+AssetViewer.DefaultMaterials: "Matériaux par défaut"
+AssetViewer.ApplyToAllSlots: "Appliquer à tous les emplacements"
+AssetViewer.MaterialsHint: "Les maillages placés utilisent ces matériaux, sauf si un composant remplace un emplacement."
+AssetViewer.NoMaterial: "Matériau importé"
+AssetViewer.MeshSettings: "Paramètres du maillage"
+AssetViewer.VirtualGeometry: "Géométrie virtuelle"
+AssetViewer.VirtualGeometryHint: "Les maillages placés à partir de maintenant commencent avec ceci ; chaque maillage placé peut le modifier."
+AssetViewer.VgFallbackError: "Erreur du repli"
+AssetViewer.VgFallbackErrorProject: "Valeur du projet"
+AssetViewer.VgFallbackErrorHint: "L'écart maximal, en proportion du rayon du maillage, entre le repli de géométrie virtuelle et sa surface : seul le repli reste en mémoire vidéo à côté des pages de clusters ; il est dessiné jusqu'à ce qu'elles soient prêtes, ainsi que pour les ombres et les rayons. Les maillages placés le suivent."
+AssetViewer.Mode.WorldNormals: "Normales monde"
+AssetViewer.Mode.Tangents: "Tangentes"
+AssetViewer.Mode.Bitangents: "Bitangentes"
+AssetViewer.Mode.NormalLines: "Lignes de normales"
+AssetViewer.Mode.TangentLines: "Lignes de tangentes"
+AssetViewer.Mode.BitangentLines: "Lignes de bitangentes"
+AssetViewer.Mode.LineLength: "Longueur des lignes"
+AssetViewer.Mode.UvLayout: "Dépliage UV"
+AssetViewer.Channel.Section: "Canaux"
+AssetViewer.Channel.All: "Tous"
+AssetViewer.Channel.Hint: "Cliquez pour voir ce seul canal, Maj-clic pour combiner des canaux"
+AssetViewer.Channel.SavedFile: "La séparation et l'empaquetage utilisent le fichier enregistré. Enregistrez d'abord vos modifications."
+AssetViewer.Split.Button: "Séparer en fichiers"
+AssetViewer.Split.Done: "%{files} écrits."
+AssetViewer.Split.Exists: "Ces fichiers existent déjà : %{files}"
+AssetViewer.Split.Replace: "Les remplacer"
+AssetViewer.Split.Cancel: "Annuler"
+AssetViewer.Pack.Open: "Empaqueter des canaux"
+AssetViewer.Pack.Presets: "Préréglage"
+AssetViewer.Pack.Choose: "Choisir une texture"
+AssetViewer.Pack.ThisTexture: "Cette texture"
+AssetViewer.Pack.NoTexture: "Aucune texture"
+AssetViewer.Pack.Value: "Valeur"
+AssetViewer.Pack.Invert: "Inverser"
+AssetViewer.Pack.Colour: "Le rouge, le vert et le bleu sont de la couleur"
+AssetViewer.Pack.ColourHint: "Activé pour une sortie couleur (sRGB), désactivé pour des données telles que la rugosité. Change seulement le redimensionnement des textures d'une autre taille."
+AssetViewer.Pack.Save: "Enregistrer comme nouvelle texture"
+AssetViewer.Pack.Close: "Fermer"
+AssetViewer.Pack.Done: "%{file} écrit."
+AssetViewer.Pack.Resampled: "Les textures d'autres tailles sont redimensionnées en %{width} x %{height}."
+AssetViewer.Pack.Stretched: "Une texture de forme différente est étirée."
+AssetViewer.Pack.EightBit: "Les sources de plus de 8 bits par canal sont écrites en 8 bits."
+AssetViewer.Pack.NoCloud: "L'enregistrement d'une texture empaquetée n'est pas disponible pour les projets cloud."
+AssetViewer.Preset.Custom: "Personnalisé"
+AssetViewer.Preset.OcclusionRoughnessMetalness: "Occlusion, rugosité, métallicité"
+AssetViewer.Preset.MetalnessOcclusionDetailSmoothness: "Métallicité, occlusion, détail, lissage"
+AssetViewer.Preset.ColourOpacity: "Couleur avec opacité"
+AssetViewer.Preset.FlipNormalGreen: "Carte de normales : inverser le vert"
+AssetViewer.Slot.Red: "Rouge"
+AssetViewer.Slot.Green: "Vert"
+AssetViewer.Slot.Blue: "Bleu"
+AssetViewer.Slot.Alpha: "Alpha"
+AssetViewer.Slot.Occlusion: "Occlusion"
+AssetViewer.Slot.Roughness: "Rugosité"
+AssetViewer.Slot.Metalness: "Métallicité"
+AssetViewer.Slot.Detail: "Masque de détail"
+AssetViewer.Slot.Smoothness: "Lissage"
+AssetViewer.Slot.Opacity: "Opacité"
+"Asset Viewer": "Visionneuse d'assets"
+"FBX/PNG Asset Viewer": "Visionneuse d'assets FBX/PNG"
+"Pulsar Team": "Équipe Pulsar"
+"View FBX 3D models and PNG images": "Afficher des modèles 3D FBX et des images PNG"

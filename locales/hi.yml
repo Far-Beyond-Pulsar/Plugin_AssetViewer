@@ -1,7 +1,7 @@
 # Asset Viewer translations - hi
 
 AssetViewer.Title: एसेट व्यूअर
-AssetViewer.DisplayName: FBX/PNG एसेट व्यूअर
+"FBX/PNG Asset Viewer": FBX/PNG एसेट व्यूअर
 AssetViewer.FBXModel: FBX मॉडल
 AssetViewer.PNGImage: PNG छवि
 AssetViewer.Adjust: समायोजित करें
@@ -29,7 +29,7 @@ AssetViewer.EditorUnavailable: एडिटर उपलब्ध नहीं �
 AssetViewer.NoImageLoaded: कोई छवि लोड नहीं है
 AssetViewer.NoSavePath: कोई सेव पथ नहीं
 AssetViewer.FailedCreateImage: छवि बनाने में विफल
-AssetViewer.Team: पल्सर टीम
+"Pulsar Team": पल्सर टीम
 
 AssetViewer.Undo: पूर्ववत करें
 AssetViewer.Redo: फिर से करें
@@ -81,3 +81,16 @@ AssetViewer.CouldNotLoadMesh: "मेश %{path} लोड नहीं हो �
 AssetViewer.CouldNotLoad: "%{path} लोड नहीं हो सका: %{error}"
 AssetViewer.NoTrianglesToMeasure: मेश में मापने के लिए कोई इंडेक्स्ड त्रिभुज नहीं है
 AssetViewer.DensityVertexMismatch: घनत्व डेटा में %{data} वर्टेक्स हैं; दिखाए गए मेश में %{mesh} हैं
+AssetViewer.Phase.ParseMesh: "मेश पढ़ा और पार्स किया जा रहा है"
+AssetViewer.Phase.ReadSources: "स्रोत पढ़े जा रहे हैं"
+AssetViewer.Phase.Packing: "पैक किया जा रहा है"
+AssetViewer.Phase.Writing: "लिखा जा रहा है"
+AssetViewer.Phase.ReadTexture: "टेक्सचर पढ़ा जा रहा है"
+AssetViewer.Phase.Encoding: "एन्कोड किया जा रहा है"
+AssetViewer.Pack.NoSource: "कोई स्रोत टेक्सचर नहीं चुना गया है"
+AssetViewer.Task.PackPreview: "पैक पूर्वावलोकन"
+AssetViewer.Error.NoMeshFile: "कोई मेश फ़ाइल खुली नहीं है"
+AssetViewer.Error.NoImage: "कोई चित्र लोड नहीं है"
+AssetViewer.Error.NoSavePath: "सहेजने का कोई पथ नहीं है"
+AssetViewer.Error.CreateImage: "चित्र बनाया नहीं जा सका"
+"View FBX 3D models and PNG images": "FBX 3D मॉडल और PNG चित्र देखें"

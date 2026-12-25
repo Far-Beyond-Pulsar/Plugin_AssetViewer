@@ -169,7 +169,7 @@ fn write_pack(
     destination: PathBuf,
     overwrite: Overwrite,
 ) -> Result<Vec<String>, String> {
-    task.set_phase("Reading the sources");
+    task.set_phase(t!("AssetViewer.Phase.ReadSources").into_owned());
     let mut loaded = HashMap::new();
     for path in paths.iter().flatten() {
         if !loaded.contains_key(path) {
@@ -177,13 +177,14 @@ fn write_pack(
         }
     }
     let sources = per_slot(paths, &loaded);
-    let size = channels::pack_size(&sources).ok_or("no source texture is chosen")?;
-    task.set_phase("Packing");
+    let size = channels::pack_size(&sources)
+        .ok_or_else(|| t!("AssetViewer.Pack.NoSource").into_owned())?;
+    task.set_phase(t!("AssetViewer.Phase.Packing").into_owned());
     let packed = channels::pack(slots, &sources, size, color);
     let keep_alpha = paths[3].is_some() || slots[3].constant != 255;
     let image = channels::packed_image(packed, keep_alpha)?;
     let bytes = materials_component::export::encode_png(&image)?;
-    task.set_phase("Writing");
+    task.set_phase(t!("AssetViewer.Phase.Writing").into_owned());
     write_files(&[(destination, bytes)], overwrite).map_err(|error| error.to_string())?;
     Ok(source_notes(&sources, size))
 }
@@ -195,9 +196,9 @@ enum Split {
 
 /// Write one grey PNG per channel of `path` beside it.
 fn write_split(task: &TaskContext, path: &Path, overwrite: Overwrite) -> Result<Split, String> {
-    task.set_phase("Reading the texture");
+    task.set_phase(t!("AssetViewer.Phase.ReadTexture").into_owned());
     let source = read_source(path)?;
-    task.set_phase("Encoding");
+    task.set_phase(t!("AssetViewer.Phase.Encoding").into_owned());
     let stem = file_stem(path);
     let mut files = Vec::new();
     for (letter, image) in channels::split(&source) {
@@ -205,7 +206,7 @@ fn write_split(task: &TaskContext, path: &Path, overwrite: Overwrite) -> Result<
         let bytes = materials_component::export::encode_png(&image)?;
         files.push((path.with_file_name(name), bytes));
     }
-    task.set_phase("Writing");
+    task.set_phase(t!("AssetViewer.Phase.Writing").into_owned());
     match write_files(&files, overwrite) {
         Ok(()) => Ok(Split::Written(
             files.iter().map(|(path, _)| file_name(path)).collect(),
@@ -498,7 +499,7 @@ impl AssetViewerPanel {
         // Replacing the task drops a preview that is now out of date.
         self.tools.preview_task = Some(run(
             cx,
-            "Pack preview".to_string(),
+            t!("AssetViewer.Task.PackPreview").into_owned(),
             TaskDuration::Short,
             move |_| build_preview(&paths, &slots, color, cache),
             |panel, result, cx| {
