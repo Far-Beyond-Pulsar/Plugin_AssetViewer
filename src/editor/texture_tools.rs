@@ -303,6 +303,7 @@ impl AssetViewerPanel {
                         // A reload keeps what was shown as an undo step.
                         panel.commit_edit();
                         panel.image_data = Some((texels.width, texels.height, texels.rgba));
+                        panel.revision += 1;
                         panel.modified = false;
                         panel.refresh_shown(before, cx);
                     }
