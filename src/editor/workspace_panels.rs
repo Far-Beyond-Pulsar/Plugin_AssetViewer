@@ -156,7 +156,7 @@ impl Render for AssetPropertiesPanel {
                                     let ew = ew.clone();
                                     move |_ev, _window, cx| {
                                         ew.clone().update(cx, |e, cx| {
-                                            if let Err(err) = e.save_image() {
+                                            if let Err(err) = e.save_image(cx) {
                                                 log::error!("Save: {}", err);
                                             }
                                             cx.notify();

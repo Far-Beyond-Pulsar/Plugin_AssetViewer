@@ -1,5 +1,7 @@
 use gpui::*;
 use std::path::PathBuf;
+use ui::notification::Notification;
+use ui::ContextModal as _;
 
 use plugin_editor_api::undo::lock;
 
@@ -83,6 +85,9 @@ pub struct AssetViewerPanel {
     pub asset_error: Option<String>,
     pub native_mesh_asset: Option<std::sync::Arc<meshes_component::mesh_cache::MeshAssetUpload>>,
     pub modified: bool,
+    /// Counts changes to the image, so a save that finishes after a later one
+    /// does not mark that change as saved.
+    pub(super) revision: u64,
     pub save_path: Option<PathBuf>,
     pub tab_title: Option<String>,
     pub workspace: Option<Entity<ui::workspace::Workspace>>,
@@ -314,24 +319,52 @@ impl AssetViewerPanel {
         }));
     }
 
-    pub fn save_image(&mut self) -> Result<(), String> {
+    /// Write the image shown to its file. Encoding and writing a large image
+    /// takes a while, so both run on the writer thread, after the saves asked
+    /// for before; the panel stays modified until the file is written.
+    pub fn save_image(&mut self, cx: &mut Context<Self>) -> Result<(), String> {
         let Some((w, h, ref pixels)) = self.image_data else {
             return Err(rust_i18n::t!("AssetViewer.Error.NoImage").into_owned());
         };
         let path = self
             .save_path
-            .as_ref()
+            .clone()
             .ok_or_else(|| rust_i18n::t!("AssetViewer.Error.NoSavePath").into_owned())?;
         let img = image::RgbaImage::from_raw(w, h, pixels.clone())
             .ok_or_else(|| rust_i18n::t!("AssetViewer.Error.CreateImage").into_owned())?;
+        let failed = |e: &dyn std::fmt::Display| format!("Save failed: {e}");
+        let format = image::ImageFormat::from_path(&path).map_err(|e| failed(&e))?;
+        let revision = self.revision;
+        ui_common::close_hooks::wait_for_writes_on_quit(cx);
+        let window = cx.active_window();
         // Through the engine filesystem, so a shared session can refuse the
         // write or send it to the others.
-        let failed = |e: &dyn std::fmt::Display| format!("Save failed: {e}");
-        let format = image::ImageFormat::from_path(path).map_err(|e| failed(&e))?;
-        let mut bytes = std::io::Cursor::new(Vec::new());
-        img.write_to(&mut bytes, format).map_err(|e| failed(&e))?;
-        engine_fs::virtual_fs::write_file(path, bytes.get_ref()).map_err(|e| failed(&e))?;
-        self.modified = false;
+        let written = editor_task_queue::writes::write("Save image", move || {
+            let mut bytes = std::io::Cursor::new(Vec::new());
+            img.write_to(&mut bytes, format).map_err(|e| failed(&e))?;
+            engine_fs::virtual_fs::write_file(&path, bytes.get_ref()).map_err(|e| failed(&e))
+        });
+        cx.spawn(async move |panel, cx| {
+            let result = written
+                .await
+                .unwrap_or_else(|_| Err("Save failed".to_owned()));
+            let _ = panel.update(cx, |panel, cx| {
+                match result {
+                    Ok(()) if panel.revision == revision => panel.modified = false,
+                    Ok(()) => {}
+                    Err(error) => {
+                        log::error!("Save: {error}");
+                        if let Some(window) = window {
+                            let _ = window.update(cx, |_, window, cx| {
+                                window.push_notification(Notification::error(error), cx);
+                            });
+                        }
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
         Ok(())
     }
 
@@ -364,6 +397,7 @@ impl AssetViewerPanel {
         let mut history = lock(&self.history);
         history.push(edit);
         history.seal();
+        self.revision += 1;
         self.modified = true;
     }
 
@@ -409,6 +443,7 @@ impl AssetViewerPanel {
             return false;
         };
         edit.step(image);
+        self.revision += 1;
         self.modified = true;
         true
     }
@@ -532,6 +567,7 @@ impl AssetViewerPanel {
             asset_error: None,
             native_mesh_asset: None,
             modified: false,
+            revision: 0,
             save_path: Some(file_path),
             tab_title,
             workspace: None,
