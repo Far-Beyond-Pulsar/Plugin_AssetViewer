@@ -645,7 +645,8 @@ pub fn materials_section(cx: &App, panel: &Entity<AssetViewerPanel>) -> Option<A
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    // Not `super::*`: gpui exports a `test` macro that would take `#[test]`.
+    use super::imported_colors;
     use editor_task_queue::threads::{register_current_thread, ThreadRole, ThreadSpec};
     use meshes_component::components::StaticMeshMaterialSlot;
 
