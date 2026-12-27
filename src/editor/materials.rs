@@ -56,6 +56,35 @@ fn new_picker(
     })
 }
 
+/// Each slot's colour, its material read now: call off the UI thread.
+fn slot_colors(slots: &[meshes_component::components::StaticMeshMaterialSlot]) -> Vec<[f32; 4]> {
+    slots
+        .iter()
+        .map(|slot| {
+            meshes_component::components::resolve_slot_material(Some(slot), None)
+                .row
+                .base_color
+        })
+        .collect()
+}
+
+/// Each slot's colour before its material is read: the imported surface's.
+/// Reads no file.
+fn imported_colors(
+    slots: &[meshes_component::components::StaticMeshMaterialSlot],
+) -> Vec<[f32; 4]> {
+    let unassigned: Vec<_> = slots
+        .iter()
+        .map(
+            |slot| meshes_component::components::StaticMeshMaterialSlot {
+                imported_surface: slot.imported_surface,
+                ..Default::default()
+            },
+        )
+        .collect();
+    slot_colors(&unassigned)
+}
+
 impl AssetViewerPanel {
     /// Read the `.mesh`'s slots and build one picker per slot plus an
     /// "apply to all" picker. Does nothing for other file types.
@@ -173,25 +202,42 @@ impl AssetViewerPanel {
     /// Recompute each slot's preview colour from its current material: the
     /// scalar surface of a `.mat`, else the imported surface. (Shader-graph
     /// materials are not evaluated here and show the imported surface.)
+    /// Reading a material waits for the disk, so it is done off the UI thread;
+    /// until then a slot keeps its colour, or takes the imported one.
     pub(super) fn refresh_slot_colors(&mut self, cx: &mut Context<Self>) {
         let Some(materials) = self.mesh_materials.as_ref() else {
             return;
         };
-        self.slot_colors = materials
+        let slots: Vec<_> = materials
             .rows
             .iter()
             .enumerate()
-            .map(|(index, row)| {
-                let slot = meshes_component::components::StaticMeshMaterialSlot {
+            .map(
+                |(index, row)| meshes_component::components::StaticMeshMaterialSlot {
                     imported_surface: self.slot_surfaces.get(index).copied().unwrap_or_default(),
                     material_asset: row.material.clone(),
                     ..Default::default()
-                };
-                meshes_component::components::resolve_slot_material(Some(&slot), None)
-                    .row
-                    .base_color
-            })
+                },
+            )
             .collect();
+        if self.slot_colors.len() != slots.len() {
+            self.slot_colors = imported_colors(&slots);
+        }
+        self.slot_color_job_id = self.slot_color_job_id.wrapping_add(1);
+        let job_id = self.slot_color_job_id;
+        cx.spawn(async move |panel, cx| {
+            let colors = cx
+                .background_executor()
+                .spawn(async move { slot_colors(&slots) })
+                .await;
+            let _ = panel.update(cx, |panel, cx| {
+                if panel.slot_color_job_id == job_id {
+                    panel.slot_colors = colors;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
         self.rebuild_graph_draws(cx);
     }
 
@@ -595,4 +641,34 @@ pub fn materials_section(cx: &App, panel: &Entity<AssetViewerPanel>) -> Option<A
             )
             .into_any_element(),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    // Not `super::*`: gpui exports a `test` macro that would take `#[test]`.
+    use super::imported_colors;
+    use editor_task_queue::threads::{register_current_thread, ThreadRole, ThreadSpec};
+    use meshes_component::components::StaticMeshMaterialSlot;
+
+    #[test]
+    fn the_colours_shown_before_the_read_open_no_file() {
+        std::thread::spawn(|| {
+            let _ui = register_current_thread(ThreadSpec::new("colour-ui", ThreadRole::Main));
+            let count = || {
+                editor_task_queue::blocking_snapshots()
+                    .iter()
+                    .map(|site| site.count)
+                    .sum::<u64>()
+            };
+            let before = count();
+            let colors = imported_colors(&[StaticMeshMaterialSlot {
+                material_asset: "materials/named.mat".to_owned(),
+                ..Default::default()
+            }]);
+            assert_eq!(colors.len(), 1);
+            assert_eq!(count(), before);
+        })
+        .join()
+        .unwrap();
+    }
 }

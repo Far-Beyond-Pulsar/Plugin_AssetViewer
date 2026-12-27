@@ -189,6 +189,8 @@ pub struct AssetViewerPanel {
     pub slot_surfaces: Vec<meshes_component::mesh_cache::ImportedSurfaceMaterial>,
     /// Preview colour of each slot's current material.
     pub slot_colors: Vec<[f32; 4]>,
+    /// The latest read of [`Self::slot_colors`]; an older one is dropped.
+    pub slot_color_job_id: u64,
     /// Compiled shader-graph material per slot (None: plain colour).
     pub graph_draws: Vec<Option<materials_component::preview_program::GraphDraw>>,
     /// True while graph materials are being parsed, compiled and prepared for
@@ -648,6 +650,7 @@ impl AssetViewerPanel {
             mesh_sections: Vec::new(),
             slot_surfaces: Vec::new(),
             slot_colors: Vec::new(),
+            slot_color_job_id: 0,
             graph_draws: Vec::new(),
             graph_materials_loading: false,
             graph_material_job_id: 0,
