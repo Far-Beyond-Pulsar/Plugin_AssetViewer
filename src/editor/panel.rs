@@ -345,7 +345,7 @@ impl AssetViewerPanel {
         let written = editor_task_queue::writes::write_to(paths, "Save image", move || {
             let mut bytes = std::io::Cursor::new(Vec::new());
             img.write_to(&mut bytes, format).map_err(|e| failed(&e))?;
-            engine_fs::virtual_fs::write_file(&path, bytes.get_ref()).map_err(|e| failed(&e))
+            engine_fs::virtual_fs::save_file(&path, bytes.get_ref()).map_err(|e| failed(&e))
         });
         cx.spawn(async move |panel, cx| {
             let result = written
