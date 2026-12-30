@@ -59,8 +59,8 @@ bytemuck = { workspace = true }
 parking_lot = { workspace = true }
 glam = { workspace = true }
 
-solid-rs =  { git = "https://github.com/Far-Beyond-Pulsar/Solid3D", rev = "9807152c4374fb9f9f0ff93e77a268614fead20c" }
-solid-fbx = { git = "https://github.com/Far-Beyond-Pulsar/Solid3D", rev = "9807152c4374fb9f9f0ff93e77a268614fead20c" }
+solid-rs =  { git = "https://github.com/Far-Beyond-Pulsar/Solid3D", rev = "385e931edb142a522781dddae0713e5c922c3be3" }
+solid-fbx = { git = "https://github.com/Far-Beyond-Pulsar/Solid3D", rev = "385e931edb142a522781dddae0713e5c922c3be3" }
 
 [dev-dependencies]
 psgc = { workspace = true }
