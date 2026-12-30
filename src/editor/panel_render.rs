@@ -2025,10 +2025,11 @@ impl AssetViewerPanel {
         let Some(surface) = &self.surface_handle else {
             return;
         };
-        let (width, height) = surface.size();
-        if height == 0 {
+        // The buffer and its size together: the surface is resized on another
+        // thread, and the depth buffer has to match what is drawn into.
+        let Some((view, (width, height))) = surface.back_view_with_size() else {
             return;
-        }
+        };
         let Some(vb) = &self.mesh_vertex_buffer else {
             return;
         };
@@ -2090,11 +2091,6 @@ impl AssetViewerPanel {
             return;
         };
         let density_buffer = self.density_vertex_buffer.as_ref();
-
-        let view = match surface.back_buffer_view() {
-            Some(v) => v,
-            None => return,
-        };
 
         let aspect = width as f32 / height as f32;
         let view_mat = self.view_matrix();
@@ -2183,9 +2179,8 @@ impl AssetViewerPanel {
             label: Some("mesh encoder"),
         });
 
-        let (cw, ch) = surface.size();
         let needs_depth = match &self.depth_texture {
-            Some(t) => t.size().width != cw || t.size().height != ch,
+            Some(t) => t.size().width != width || t.size().height != height,
             None => true,
         };
         if needs_depth {
@@ -2193,8 +2188,8 @@ impl AssetViewerPanel {
                 let depth = device.create_texture(&wgpu::TextureDescriptor {
                     label: Some("depth buffer"),
                     size: wgpu::Extent3d {
-                        width: cw.max(1),
-                        height: ch.max(1),
+                        width,
+                        height,
                         depth_or_array_layers: 1,
                     },
                     mip_level_count: 1,
@@ -2308,7 +2303,9 @@ impl AssetViewerPanel {
             bytemuck::bytes_of(&self.tools.view.transform()),
         );
 
-        let (vp_w, vp_h) = surface.size();
+        let Some((view, (vp_w, vp_h))) = surface.back_view_with_size() else {
+            return;
+        };
         if vp_w == 0 || vp_h == 0 || img_w == 0 || img_h == 0 {
             return;
         }
@@ -2342,11 +2339,6 @@ impl AssetViewerPanel {
         ];
 
         queue.write_buffer(vb, 0, bytemuck::cast_slice(&verts));
-
-        let view = match surface.back_buffer_view() {
-            Some(v) => v,
-            None => return,
-        };
 
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("quad encoder"),
