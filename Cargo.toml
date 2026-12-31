@@ -37,7 +37,7 @@ meshes_component = { workspace = true }
 helio-mats        = { workspace = true }
 # The engine's depth convention (the mesh viewport's projection).
 helio-core        = { workspace = true }
-pollster          = "0.4"
+pollster          = { workspace = true }
 engine_state      = { workspace = true }
 asset_import      = { workspace = true }
 # Atomic writes that do not replace unasked (channel split and pack).
@@ -45,22 +45,17 @@ asset_export      = { workspace = true }
 smol              = { workspace = true }
 
 rust-i18n.workspace = true
-rust-i18n-macro = "=4.2.1"
-rust-i18n-support = "=4.2.1"
 
 wgpu = { workspace = true }
-serde = { workspace = true }
 serde_json = { workspace = true }
-anyhow = { workspace = true }
 log = { workspace = true }
 tracing = { workspace = true }
 image = { workspace = true }
 bytemuck = { workspace = true }
-parking_lot = { workspace = true }
 glam = { workspace = true }
 
-solid-rs =  { git = "https://github.com/Far-Beyond-Pulsar/Solid3D", rev = "385e931edb142a522781dddae0713e5c922c3be3" }
-solid-fbx = { git = "https://github.com/Far-Beyond-Pulsar/Solid3D", rev = "385e931edb142a522781dddae0713e5c922c3be3" }
+solid-rs = { workspace = true }
+solid-fbx = { workspace = true }
 
 [dev-dependencies]
 psgc = { workspace = true }
