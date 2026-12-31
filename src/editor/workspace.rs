@@ -344,7 +344,7 @@ impl Render for ViewportPanel {
                                                         } else {
                                                             None
                                                         };
-                                                        let _ = viewport_entity.update(
+                                                        viewport_entity.update(
                                                             app,
                                                             |viewport, cx| {
                                                                 if selected.is_some()

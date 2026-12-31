@@ -130,9 +130,9 @@ fn build_preview(
     });
     for path in paths.iter().flatten() {
         let key = (path.clone(), color);
-        if !cache.contains_key(&key) {
+        if let std::collections::hash_map::Entry::Vacant(e) = cache.entry(key) {
             let source = read_source(path)?.shrunk(channels::PREVIEW_SIZE, color);
-            cache.insert(key, Arc::new(source));
+            e.insert(Arc::new(source));
         }
     }
     let sources: [Option<&Source>; 4] = std::array::from_fn(|i| {
