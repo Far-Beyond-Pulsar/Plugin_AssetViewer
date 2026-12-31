@@ -949,8 +949,8 @@ pub(crate) fn prepare_mesh(
         animation_count: solid_scene.animations.len(),
         skin_count: solid_scene.skins.len(),
         morph_target_count: morph_total,
-        has_skin: solid_scene.skins.len() > 0,
-        has_animations: solid_scene.animations.len() > 0,
+        has_skin: !solid_scene.skins.is_empty(),
+        has_animations: !solid_scene.animations.is_empty(),
         total_joints: solid_scene.skins.iter().map(|s| s.joints.len()).sum(),
         meshes: mesh_props.clone(),
     };
