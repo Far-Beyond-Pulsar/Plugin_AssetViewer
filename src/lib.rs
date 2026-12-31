@@ -92,7 +92,7 @@ fn mesh_asset_cook(
         .ok_or_else(|| format!("{} emitted no mesh", context.source_path.display()))?
         .bytes
         .as_slice();
-    let (mesh, _) = meshes_component::mesh_cache::decode_asset(&bytes).ok_or_else(|| {
+    let (mesh, _) = meshes_component::mesh_cache::decode_asset(bytes).ok_or_else(|| {
         format!(
             "{} is not a valid native mesh",
             context.source_path.display()
@@ -181,7 +181,6 @@ pulsar_plugins::installed!("pulsar-plugin.toml", build);
 
 /// Everything the plugin registers (the editor provider, with the `builtin`
 /// feature).
-#[cfg_attr(not(feature = "builtin"), allow(unused_variables))]
 pub fn build(p: &mut pulsar_plugins::PluginBuilder) {
     // Text registered in English, translated where shown (`locales/`).
     pulsar_plugins::translations!(p);

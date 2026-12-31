@@ -300,7 +300,7 @@ impl AssetViewerPanel {
                             materials_component::graph_preview::compile_graph_preview(
                                 &root, &material,
                             )
-                            .map(|preview| {
+                            .and_then(|preview| {
                                 preview
                                     .and_then(|preview| {
                                         materials_component::preview_program::build(
@@ -314,7 +314,6 @@ impl AssetViewerPanel {
                                     })
                                     .ok()
                             })
-                            .flatten()
                         })
                         .collect::<Vec<_>>()
                 })
