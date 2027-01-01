@@ -1,11 +1,21 @@
-# Plugin_AssetViewer
+# Asset Viewer
 
-Viewers for model files, meshes and images in the Pulsar editor, with a mesh's slot materials and an image's channel tools.
+Look at model files, meshes and images in the Pulsar editor. Assign materials to a mesh's slots, and split or pack the channels of an image.
 
-`pulsar.asset_viewer` ("Asset Viewer") is a plugin of
-[Pulsar-Native](https://github.com/Far-Beyond-Pulsar/Pulsar-Native), which
-vendors this repository as a git submodule at `plugins/vendor/asset_viewer`. A
-project turns it on or off in its `Pulsar.toml` (`[plugins]`).
+## Getting started
+
+In **Files**, double-click an `.fbx`, `.mesh` or `.png` file.
+
+## What you need
+
+Pulsar. The plugin comes with the engine and is on by default, so there is nothing to install. A project can turn it off in its `Pulsar.toml`:
+
+```toml
+[plugins]
+"pulsar.asset_viewer" = false
+```
+
+- The Materials and Meshes plugins, which also come with Pulsar.
 
 ## What it opens
 
@@ -20,7 +30,14 @@ material assets through the meshes and materials plugins, so their formats and
 their one material compiler stay there. `.mesh` files are cooked by this
 plugin's file type, which ships the impostor atlases baked for a mesh beside it.
 
-## Layout
+## For developers
+
+`pulsar.asset_viewer` ("Asset Viewer") is a plugin of
+[Pulsar-Native](https://github.com/Far-Beyond-Pulsar/Pulsar-Native), which
+vendors this repository as a git submodule at `plugins/vendor/asset_viewer`. A
+project turns it on or off in its `Pulsar.toml` (`[plugins]`).
+
+### Layout
 
 | Path | What |
 |---|---|
@@ -29,7 +46,7 @@ plugin's file type, which ships the impostor atlases baked for a mesh beside it.
 | `src/editor/` | The panels: the mesh viewport, slot materials, image channels and packing, shared editing |
 | `examples_assets/` | One set of example files per file type, shown read-only in the editor |
 
-## Building and testing
+### Building and testing
 
 This plugin's crates are members of Pulsar-Native's workspace (their
 dependencies are `workspace = true`), so it builds only inside a Pulsar-Native
