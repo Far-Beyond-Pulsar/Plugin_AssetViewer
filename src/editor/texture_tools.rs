@@ -290,11 +290,15 @@ impl AssetViewerPanel {
             return;
         };
         let title = format!("Load {}", file_name(&path));
+        let seen = self.seen.clone();
         self.tools.load_task = Some(run(
             cx,
             title,
             TaskDuration::Short,
-            move |_| read_source(&path).map(|source| source.texels),
+            move |_| {
+                seen.note_file(&path);
+                read_source(&path).map(|source| source.texels)
+            },
             |panel, result, cx| {
                 panel.asset_loading = false;
                 match result {
