@@ -147,7 +147,6 @@ impl EditorPluginEditor for AssetViewerPlugin {
     }
 }
 
-impl EditorPluginStatusbar for AssetViewerPlugin {}
 impl EditorPluginAi for AssetViewerPlugin {}
 impl EditorPluginComponents for AssetViewerPlugin {
     fn component_definitions(&self) -> Vec<ComponentDefinition> {

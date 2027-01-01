@@ -6,13 +6,13 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use asset_export::{destination_for, write_files, Overwrite, WriteError};
+use asset_export::{Overwrite, WriteError, destination_for, write_files};
 use editor_task_queue::{TaskContext, TaskDescription, TaskDuration};
 use gpui::*;
 use rust_i18n::t;
 use ui_common::asset_picker::{AssetPickedEvent, AssetPicker, AssetQuery};
 
-use super::channels::{self, Slot, Source, Texels, ViewChannels, PRESETS};
+use super::channels::{self, PRESETS, Slot, Source, Texels, ViewChannels};
 use super::panel::AssetViewerPanel;
 
 const TASK_CATEGORY: &str = "Texture";
@@ -73,7 +73,7 @@ fn read_source(path: &Path) -> Result<Source, String> {
         Ok(format @ image::ImageFormat::Tga) => {
             image::load_from_memory_with_format(&bytes, format).map_err(|error| error.to_string())
         }
-        _ => helio_component::image_files::decode(&bytes),
+        _ => helio_textures::image_files::decode(&bytes),
     }
     .map_err(failed)?;
     Ok(Source::from_image(&image))
@@ -225,7 +225,7 @@ fn run<R: Send + 'static>(
     duration: TaskDuration,
     work: impl FnOnce(&TaskContext) -> Result<R, String> + Send + 'static,
     apply: impl FnOnce(&mut AssetViewerPanel, Result<R, String>, &mut Context<AssetViewerPanel>)
-        + 'static,
+    + 'static,
 ) -> Task<()> {
     let (tx, rx) = smol::channel::bounded(1);
     let description = TaskDescription::new(title, TASK_CATEGORY, duration);
