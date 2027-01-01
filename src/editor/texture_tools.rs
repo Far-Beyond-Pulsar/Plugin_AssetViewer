@@ -6,13 +6,13 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use asset_export::{Overwrite, WriteError, destination_for, write_files};
+use asset_export::{destination_for, write_files, Overwrite, WriteError};
 use editor_task_queue::{TaskContext, TaskDescription, TaskDuration};
 use gpui::*;
 use rust_i18n::t;
 use ui_common::asset_picker::{AssetPickedEvent, AssetPicker, AssetQuery};
 
-use super::channels::{self, PRESETS, Slot, Source, Texels, ViewChannels};
+use super::channels::{self, Slot, Source, Texels, ViewChannels, PRESETS};
 use super::panel::AssetViewerPanel;
 
 const TASK_CATEGORY: &str = "Texture";
@@ -225,7 +225,7 @@ fn run<R: Send + 'static>(
     duration: TaskDuration,
     work: impl FnOnce(&TaskContext) -> Result<R, String> + Send + 'static,
     apply: impl FnOnce(&mut AssetViewerPanel, Result<R, String>, &mut Context<AssetViewerPanel>)
-    + 'static,
+        + 'static,
 ) -> Task<()> {
     let (tx, rx) = smol::channel::bounded(1);
     let description = TaskDescription::new(title, TASK_CATEGORY, duration);
@@ -239,9 +239,12 @@ fn run<R: Send + 'static>(
         status
     });
     cx.spawn(async move |view, cx| {
-        let Ok(outcome) = rx.recv().await else {
-            return;
-        };
+        // A closed channel is a task that panicked or was cancelled unrun:
+        // the panel hears of it, so that it does not stay busy.
+        let outcome = rx
+            .recv()
+            .await
+            .unwrap_or_else(|_| Err("The task did not finish. The Tasks window says why.".into()));
         let _ = view.update(cx, |view, cx| apply(view, outcome, cx));
     })
 }
