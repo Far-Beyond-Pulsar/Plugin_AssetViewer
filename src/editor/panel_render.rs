@@ -1666,7 +1666,7 @@ impl AssetViewerPanel {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
-        self.mesh_load = Some(cx.in_task(
+        self.mesh_load = Some(cx.try_in_task(
             TaskDescription::new(format!("Load mesh: {name}"), "assets", TaskDuration::Short),
             move |ctx| {
                 ctx.set_phase(t!("AssetViewer.Phase.ParseMesh").into_owned());
@@ -1674,6 +1674,7 @@ impl AssetViewerPanel {
             },
             |panel, result, cx| {
                 panel.mesh_loading = false;
+                let result = result.unwrap_or_else(|failed| Err(failed.to_string()));
                 panel.apply_prepared_mesh(result, cx);
                 cx.notify();
             },
