@@ -2421,6 +2421,18 @@ impl Panel for AssetViewerPanel {
         self.modified
     }
 
+    fn can_save_tab(&self, _cx: &App) -> bool {
+        self.image_data.is_some() && self.save_path.is_some()
+    }
+
+    fn save_tab(&mut self, _: &mut Window, cx: &mut App) -> ui::dock::SaveTab {
+        ui_common::document_io::save_later(self.me.clone(), cx, |panel, cx| {
+            panel
+                .save_image_then(true, cx)
+                .unwrap_or_else(|error| Task::ready(Err(error)))
+        })
+    }
+
     fn title(&self, _window: &Window, _cx: &App) -> AnyElement {
         let name = self
             .tab_title

@@ -89,6 +89,9 @@ pub struct AssetViewerPanel {
     /// does not mark that change as saved.
     pub(super) revision: u64,
     pub save_path: Option<PathBuf>,
+    /// What the image file held when it was last read or written here.
+    pub(super) seen: ui_common::document_io::Seen,
+    pub(super) me: WeakEntity<Self>,
     pub tab_title: Option<String>,
     pub workspace: Option<Entity<ui::workspace::Workspace>>,
     pub subscriptions: Vec<Subscription>,
@@ -325,6 +328,18 @@ impl AssetViewerPanel {
     /// takes a while, so both run on the writer thread, after the saves asked
     /// for before; the panel stays modified until the file is written.
     pub fn save_image(&mut self, cx: &mut Context<Self>) -> Result<(), String> {
+        // A failed write is told in a notification.
+        self.save_image_then(false, cx).map(drop)
+    }
+
+    /// [`Self::save_image`], for a caller that waits to hear how the write
+    /// went. With `keep_theirs`, a file someone else wrote since it was read
+    /// is not replaced.
+    pub(super) fn save_image_then(
+        &mut self,
+        keep_theirs: bool,
+        cx: &mut Context<Self>,
+    ) -> Result<Task<Result<(), String>>, String> {
         let Some((w, h, ref pixels)) = self.image_data else {
             return Err(rust_i18n::t!("AssetViewer.Error.NoImage").into_owned());
         };
@@ -342,15 +357,23 @@ impl AssetViewerPanel {
         // Through the engine filesystem, so a shared session can refuse the
         // write or send it to the others.
         let paths = vec![path.clone()];
+        let seen = self.seen.clone();
         let written = editor_task_queue::writes::write_to(paths, "Save image", move || {
             let mut bytes = std::io::Cursor::new(Vec::new());
             img.write_to(&mut bytes, format).map_err(|e| failed(&e))?;
-            engine_fs::virtual_fs::save_file(&path, bytes.get_ref()).map_err(|e| failed(&e))
+            if keep_theirs {
+                seen.check(&path, bytes.get_ref())?;
+            }
+            engine_fs::virtual_fs::save_file(&path, bytes.get_ref()).map_err(|e| failed(&e))?;
+            seen.note(bytes.get_ref());
+            Ok(())
         });
+        let (answer, answered) = smol::channel::bounded(1);
         cx.spawn(async move |panel, cx| {
             let result = written
                 .await
                 .unwrap_or_else(|_| Err("Save failed".to_owned()));
+            let _ = answer.try_send(result.clone());
             let _ = panel.update(cx, |panel, cx| {
                 match result {
                     Ok(()) if panel.revision == revision => panel.modified = false,
@@ -368,7 +391,12 @@ impl AssetViewerPanel {
             });
         })
         .detach();
-        Ok(())
+        Ok(cx.foreground_executor().spawn(async move {
+            answered
+                .recv()
+                .await
+                .unwrap_or_else(|_| Err("the save did not finish".to_owned()))
+        }))
     }
 
     pub fn zoom_to_fit(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
@@ -572,6 +600,8 @@ impl AssetViewerPanel {
             modified: false,
             revision: 0,
             save_path: Some(file_path),
+            seen: Default::default(),
+            me: cx.weak_entity(),
             tab_title,
             workspace: None,
             subscriptions: Vec::new(),
