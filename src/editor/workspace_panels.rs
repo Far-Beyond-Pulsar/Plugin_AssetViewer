@@ -293,7 +293,6 @@ impl Render for AssetPropertiesPanel {
                         ghost_btn(t!("AssetViewer.ResetZoom").as_ref()).on_mouse_down(
                             MouseButton::Left,
                             {
-                                let ew = ew.clone();
                                 move |_ev, window, cx| {
                                     ew.clone().update(cx, |e, cx| e.zoom_to_fit(window, cx));
                                 }

@@ -2478,7 +2478,7 @@ impl AssetViewerPanel {
     pub fn on_orbit_mouse_down(
         cx: &mut Context<Self>,
     ) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) {
-        let entity = cx.entity().clone();
+        let entity = cx.entity();
         move |event, _window, cx| {
             entity.update(cx, |panel, cx| {
                 panel.orbiting = true;
@@ -2491,7 +2491,7 @@ impl AssetViewerPanel {
     pub fn on_orbit_mouse_move(
         cx: &mut Context<Self>,
     ) -> impl Fn(&MouseMoveEvent, &mut Window, &mut App) {
-        let entity = cx.entity().clone();
+        let entity = cx.entity();
         move |event, _window, cx| {
             entity.update(cx, |panel, cx| {
                 if !panel.orbiting {
@@ -2513,7 +2513,7 @@ impl AssetViewerPanel {
     pub fn on_orbit_mouse_up(
         cx: &mut Context<Self>,
     ) -> impl Fn(&MouseUpEvent, &mut Window, &mut App) {
-        let entity = cx.entity().clone();
+        let entity = cx.entity();
         move |_event, _window, cx| {
             entity.update(cx, |panel, cx| {
                 panel.orbiting = false;
@@ -2526,7 +2526,7 @@ impl AssetViewerPanel {
     pub fn on_pan_mouse_down(
         cx: &mut Context<Self>,
     ) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) {
-        let entity = cx.entity().clone();
+        let entity = cx.entity();
         move |event, _window, cx| {
             entity.update(cx, |panel, cx| {
                 panel.panning = true;
@@ -2539,7 +2539,7 @@ impl AssetViewerPanel {
     pub fn on_pan_mouse_move(
         cx: &mut Context<Self>,
     ) -> impl Fn(&MouseMoveEvent, &mut Window, &mut App) {
-        let entity = cx.entity().clone();
+        let entity = cx.entity();
         move |event, _window, cx| {
             entity.update(cx, |panel, cx| {
                 if !panel.panning {
@@ -2561,7 +2561,7 @@ impl AssetViewerPanel {
     pub fn on_pan_mouse_up(
         cx: &mut Context<Self>,
     ) -> impl Fn(&MouseUpEvent, &mut Window, &mut App) {
-        let entity = cx.entity().clone();
+        let entity = cx.entity();
         move |_event, _window, cx| {
             entity.update(cx, |panel, cx| {
                 panel.panning = false;
@@ -2574,7 +2574,7 @@ impl AssetViewerPanel {
     pub fn on_image_scroll(
         cx: &mut Context<Self>,
     ) -> impl Fn(&ScrollWheelEvent, &mut Window, &mut App) {
-        let entity = cx.entity().clone();
+        let entity = cx.entity();
         move |event, _window, cx| {
             entity.update(cx, |panel, cx| {
                 let delta_y = match event.delta {
@@ -2611,7 +2611,7 @@ impl AssetViewerPanel {
     pub fn on_orbit_scroll(
         cx: &mut Context<Self>,
     ) -> impl Fn(&ScrollWheelEvent, &mut Window, &mut App) {
-        let entity = cx.entity().clone();
+        let entity = cx.entity();
         move |event, _window, cx| {
             entity.update(cx, |panel, cx| {
                 let delta_y = match event.delta {
@@ -2626,7 +2626,7 @@ impl AssetViewerPanel {
     }
 
     pub fn on_key_down(cx: &mut Context<Self>) -> impl Fn(&KeyDownEvent, &mut Window, &mut App) {
-        let entity = cx.entity().clone();
+        let entity = cx.entity();
         move |event, _window, cx| {
             entity.update(cx, |panel, cx| {
                 match event.keystroke.key.as_str() {
@@ -2644,7 +2644,7 @@ impl AssetViewerPanel {
     }
 
     pub fn on_key_up(cx: &mut Context<Self>) -> impl Fn(&KeyUpEvent, &mut Window, &mut App) {
-        let entity = cx.entity().clone();
+        let entity = cx.entity();
         move |event, _window, cx| {
             entity.update(cx, |panel, cx| {
                 match event.keystroke.key.as_str() {
