@@ -3,6 +3,8 @@
 //! These render through the viewer's real graph pipeline on a real device,
 //! so they need a GPU adapter; absence fails rather than skipping.
 
+#![cfg_attr(test, expect(clippy::disallowed_methods))]
+
 use materials_component::graph_preview::GraphPreview;
 use psgc::*;
 

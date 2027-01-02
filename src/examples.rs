@@ -3,6 +3,8 @@
 //! in the binary (`examples_assets/`). The viewer registers three file types
 //! (`.fbx`, `.mesh`, `.png`); each has several varied examples to open in it.
 
+#![cfg_attr(test, expect(clippy::disallowed_methods))]
+
 use std::sync::Arc;
 
 use engine_fs::{EmbeddedFile, FileProvider, FolderSource, InGame, MemoryFolder, PluginFolder};
